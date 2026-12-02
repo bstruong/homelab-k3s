@@ -21,9 +21,9 @@ ntfy is **deny-all**; topic `alpha-campaigns` uses user `alpha` + a Bearer token
 
 ```bash
 # From Metrotower or Tohsaka (Alpha checkout) — submission only after Alpha cutover
-# Phase 5: digest + commit SHAs required for promotable graded Jobs
-./docker/alpha-runner/build-push.sh                # prints ALPHA_RUNNER_IMAGE=...@sha256:...
-ALPHA_RUNNER_IMAGE=registry.watchtower.local/alpha-runner@sha256:... \
+# Phase 5: digest + commit SHAs required for promotable graded Jobs.
+# Runner digest defaults from CronJob / runner-image.pin (React-baked); override
+# after rebuild: ALPHA_RUNNER_IMAGE=registry.watchtower.local/alpha-runner@sha256:...
 ALPHA_GIT_SHA=<40hex> ALPHA_LAB_GIT_SHA=<40hex> HOMELAB_GIT_SHA=<40hex> \
   ./scripts/alpha_watchtower_kick.sh               # default ALPHA_CAMPAIGN_FROM=ruby
 # Power off — Job continues on Watchtower (Lease + heartbeat + cleanup are in-cluster)
@@ -38,15 +38,19 @@ ALPHA_GIT_SHA=<40hex> ALPHA_LAB_GIT_SHA=<40hex> HOMELAB_GIT_SHA=<40hex> \
 
 ### Runner image digest hygiene
 
-`ALPHA_RUNNER_IMAGE` **must** be pinned to the **registry content digest**
+`ALPHA_RUNNER_IMAGE` **must** be a **registry content digest**
 (`Docker-Content-Digest` / `registry.watchtower.local/alpha-runner@sha256:…`).
+
+Durable SoT in this repo: `manifests/watchtower/alpha/runner-image.pin` (mirrored
+on CronJob `alpha-campaign` image + env). Current pin includes the Vite React
+`node_modules` bake (`ALPHA_WEB_REACT_NODE_MODULES`).
 
 Do **not** use a local `podman`/`docker` `RepoDigests` value from
 `image inspect` — that digest is often a local index/manifest id and can differ
 from what the registry serves, which produces `ErrImagePull` on the Job while
 the pin looks “correct” on the laptop.
 
-Prefer, after push:
+After rebuild/push, update the pin + CronJob together, `./deploy.sh alpha`, then:
 
 ```bash
 # Registry SoT (skopeo / crane / buildx imagetools — not local RepoDigests)

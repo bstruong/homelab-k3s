@@ -1,0 +1,5 @@
+# Durable Alpha campaign runner pin (registry content digest only).
+# Keep in sync with cronjob-campaign.yaml image + ALPHA_RUNNER_IMAGE(_DIGEST).
+# Rebuild: from alpha, ./docker/alpha-runner/build-push.sh then update this file
+# and the CronJob, then ./deploy.sh alpha.
+registry.watchtower.local/alpha-runner@sha256:a222a5f79d57f6f63f3180f95de027699d91510a46cbca966bd4f5a9ffb9d9ce

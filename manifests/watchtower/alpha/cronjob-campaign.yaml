@@ -54,13 +54,13 @@ spec:
             appArmorProfile:
               type: Unconfined
           containers:
-            # Phase 5: do not ship :latest / moving main. Kick must bake a
-            # digest-pinned ALPHA_RUNNER_IMAGE and full commit SHAs.
-            # ALPHA_RUNNER_IMAGE must use the registry content digest
-            # (Docker-Content-Digest / registry @sha256:…), never a local
-            # podman/docker RepoDigests value — those diverge and cause ErrImagePull.
+            # Phase 5: do not ship :latest / moving main. Image + ALPHA_RUNNER_*
+            # below are the durable registry content digest pin (React-baked
+            # node_modules). Rebuild/push then update both image and env values
+            # together. Never a local podman/docker RepoDigests value.
+            # Kick may still override ALPHA_RUNNER_IMAGE / commit SHAs.
             - name: campaign
-              image: registry.watchtower.local/alpha-runner:pin-me
+              image: registry.watchtower.local/alpha-runner@sha256:a222a5f79d57f6f63f3180f95de027699d91510a46cbca966bd4f5a9ffb9d9ce
               imagePullPolicy: IfNotPresent
               command: ["/bin/bash", "/entrypoint/entrypoint.sh"]
               env:
@@ -105,9 +105,9 @@ spec:
                 - name: HOMELAB_GIT_SHA
                   value: ""
                 - name: ALPHA_RUNNER_IMAGE
-                  value: ""
+                  value: "registry.watchtower.local/alpha-runner@sha256:a222a5f79d57f6f63f3180f95de027699d91510a46cbca966bd4f5a9ffb9d9ce"
                 - name: ALPHA_RUNNER_IMAGE_DIGEST
-                  value: ""
+                  value: "sha256:a222a5f79d57f6f63f3180f95de027699d91510a46cbca966bd4f5a9ffb9d9ce"
                 - name: ALPHA_ALLOW_MOVING_REFS
                   value: "0"
                 - name: JARVIS_LEASE_HOLDER
