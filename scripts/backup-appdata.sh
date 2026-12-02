@@ -6,7 +6,7 @@
 # Addresses the "Single-Disk Storage SPOF" by performing:
 #   1. Clean database dumps (PostgreSQL logical dumps & SQLite live backups).
 #   2. Cluster secret & master key extraction.
-#   3. Atomic rsync mirror to Metrotower (/mnt/Archive) with preserved UIDs.
+#   3. Atomic rsync mirror to <workstation-hostname> (/mnt/Archive) with preserved UIDs.
 # ==============================================================================
 
 set -euo pipefail
@@ -54,7 +54,7 @@ echo "[2/4] Backing up cluster decryption keys..."
 kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > "$BACKUP_TEMP/sealed-secrets-master-keys.yaml" || true
 cp "$KUBECONFIG" "$BACKUP_TEMP/kubeconfig.yaml" || true
 
-# --- 3. Rsync to Metrotower Archive ---
+# --- 3. Rsync to <workstation-hostname> Archive ---
 echo "[3/4] Mirroring /mnt/appdata to $DEST_HOST:$DEST_PATH..."
 rsync -aHAX --numeric-ids --delete \
   --exclude="k3s-data" \

@@ -3,7 +3,7 @@
 # desktops subscribe.
 #
 # This runs on Watchtower rather than on the workstation deliberately. A
-# notification service that lives on Metrotower is asleep exactly when it is
+# notification service that lives on <workstation-hostname> is asleep exactly when it is
 # needed most — "the server is unreachable" is not a message the server's own
 # alerting can deliver from a laptop that is powered off.
 #

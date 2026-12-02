@@ -1,199 +1,79 @@
-# Homelab K3s Infrastructure
+# Homelab K3s
 
-Kubernetes manifests for a single-node k3s homelab, applied with plain
-`kubectl` — no Helm charts of my own, no kustomize overlays. Each app is a
-directory of small, readable YAML files.
+Single-node k3s homelab: self-hosted services, Sealed Secrets, network policies, and the GPU runner for the Alpha LLM eval harness.
 
-**This repository is public and contains no credentials.** Secrets are
-encrypted with [sealed-secrets](https://github.com/bitnami-labs/sealed-secrets)
-before they are committed, and a pre-commit hook blocks plaintext ones. See
-[docs/SECRETS.md](docs/SECRETS.md).
+## What this is
 
-Site-specific LAN addresses use documentation placeholders — see [docs/SITE_LOCAL.md](docs/SITE_LOCAL.md).
+A single-node k3s cluster that runs self-hosted services and the GPU runner for the LLM eval harness [Alpha](https://github.com/bstruong/alpha). Manifests are plain YAML applied with `kubectl` via `deploy.sh` (no custom Helm charts or kustomize overlays for day-to-day deploys).
 
-## Layout
+**This repository is public and contains no readable credentials.** Secrets are encrypted with [sealed-secrets](https://github.com/bitnami-labs/sealed-secrets) before commit. A pre-commit hook and gitleaks block plaintext leaks. See [docs/SECRETS.md](docs/SECRETS.md). Site-local LAN values use documentation placeholders; see [docs/SITE_LOCAL.md](docs/SITE_LOCAL.md).
 
-```
-manifests/
-  common/                 namespaces, storage class
-  watchtower/<app>/       one directory per app
-  metrotower/             (empty — second node, not yet in use)
-docs/SECRETS.md           every credential, how it is created, how to rotate it
-docs/jarvis.md            shared LLM inference (sleepy-warm router)
-docs/off-lan-tailscale.md host Tailscale + firewall/sshd for coffee-shop access
-docs/ci-runner-migration-plan.md  self-hosted GitHub Actions runners plan (Ryzen 7 9700X)
-scripts/secrets.sh        generate + seal / seal-generic (or apply) credentials
-scripts/jarvis-*.sh       wake / sleep / status / session / lease for JARVIS
-docs/jarvis.md            sleepy-warm inference + native Lease
-docs/alpha-jarvis-session-contract.md  Alpha cutover interface (Phase 4)
-scripts/install-tailscale.sh / firewall-tailscale.sh / harden-sshd.sh
-scripts/reconcile-host-security.sh  LLMNR + LAN/CNI firewalld baseline (no tailscale0 trust)
-scripts/bootstrap-sealed-secrets.sh
-scripts/install-hooks.sh  pre-commit guard against committing secrets
-deploy.sh                 apply + validate
-```
+## What's running
 
-Each app directory follows the same shape:
-
-| File | Contents |
+| Service | Purpose |
 | --- | --- |
-| `deployment.yaml` / `statefulset.yaml` / `daemonset.yaml` | the workload |
-| `service.yaml` | ClusterIP, or LoadBalancer where the LAN must reach it |
-| `ingress.yaml` | Traefik `IngressRoute`, HTTP + HTTPS |
-| `configmap.yaml` | non-secret configuration |
-| `pvc.yaml` | the `PersistentVolume` **and** its `PersistentVolumeClaim` |
-| `sealedsecret.yaml` | encrypted credentials (generated, then committed) |
-| `rbac.yaml` | ServiceAccount and roles, where the app needs API access |
+| Traefik | Ingress controller (k3s bundled install, tuned via `HelmChartConfig`) |
+| AdGuard Home | LAN DNS and blocking |
+| Pocket ID | Passkey-only OIDC provider |
+| Vaultwarden | Bitwarden-compatible password manager |
+| Beszel | Node metrics hub and agent |
+| Uptime Kuma | Uptime monitoring and status page |
+| ntfy | Push notification sink for monitors and Alpha campaigns |
+| Paperless-ngx | Document archive (OCR) |
+| Immich | Photo and video library |
+| Nextcloud | Files and Collabora Online |
+| Homer | Static start page (ConfigMap only) |
+| Registry | Private container registry |
+| GitHub runner | Self-hosted Actions runner for private repos |
+| Caster | Single-tenant Rails app + Postgres |
+| Odysseus | Personal AI workspace (SearXNG + Chroma) |
+| Dojos | Host-backed coding practice apps fronted by Traefik |
+| cert-manager | Homelab CA leaf certificates |
+| Cockpit (cert only) | TLS cert for host Cockpit; Cockpit itself is not in k3s |
+| JARVIS | Shared sleepy-warm llama.cpp GPU router for LLM clients |
+| Alpha runner | Graded Alpha campaign Jobs that talk to JARVIS |
 
-## First deploy
+## How it's built
 
-```sh
-./scripts/install-hooks.sh                 # once per clone
-./scripts/bootstrap-sealed-secrets.sh      # install the controller
-./scripts/secrets.sh seal --show           # generate and seal credentials
-./scripts/bootstrap-sealed-secrets.sh --backup-key
-git add manifests/watchtower/*/sealedsecret.yaml && git commit
+- **k3s** on one node, with app manifests under `manifests/watchtower/<app>/`.
+- **Traefik** for HTTP/HTTPS IngressRoutes; `allowCrossNamespace: false`.
+- **NetworkPolicies** on selected apps (egress/ingress least privilege).
+- **Sealed Secrets** for credentials, plus **gitleaks** and a **pre-commit hook** (`scripts/install-hooks.sh`).
+- **Tailscale** on the host (`tailscaled`), not as a pod; see [docs/off-lan-tailscale.md](docs/off-lan-tailscale.md).
+- **Script-based** reconcile and hardening (`deploy.sh`, `scripts/reconcile-host-security.sh`, firewall/sshd helpers).
 
-./deploy.sh --dry-run                      # server-side validation, no changes
-./deploy.sh                                # apply, wait, validate
-```
+## Repo layout
 
-Then:
+| Path | Contents |
+| --- | --- |
+| `manifests/` | Live k3s YAML: `common/` plus `watchtower/<app>/` |
+| `apps/` | Older kustomize-shaped copies of a subset of apps (CI still scans them) |
+| `infrastructure/` | Traefik and sealed-secrets install helpers |
+| `docs/` | Secrets, JARVIS, Tailscale, Alpha contracts, runbooks |
+| `scripts/` | Deploy helpers, secrets sealing, JARVIS session/lease, host harden |
+| `deploy.sh` | Apply, dry-run, and validate the stack |
+| `AGENTS.md` | Conventions for automated agents working in this repo |
 
-```sh
-./deploy.sh immich                       # one app
-./deploy.sh --validate                     # report current state
-./scripts/secrets.sh check                 # what exists, in repo and cluster
-```
-
-`deploy.sh` verifies the cluster is reachable, the node exists, and the Traefik
-and sealed-secrets CRDs are installed — *before* applying anything. Then it
-waits on each rollout and reports pod, PVC, IngressRoute and warning-event
-state.
-
-No credential blocks a deploy any more: every remaining one is optional, so a
-missing one warns and the rest of the stack still goes out. (Tailscale's auth
-key used to be the sole exception, and it left with Tailscale.) That is a
-convenience, not self-healing — those pods stay in
-`CreateContainerConfigError` until the Secret exists, and the warning says so
-per app. See [docs/SECRETS.md](docs/SECRETS.md#required-vs-optional).
-
-Read [docs/SECRETS.md](docs/SECRETS.md) first. Several apps (AdGuard Home,
-Pocket ID, Uptime Kuma, Beszel) have first-run wizard steps that no manifest
-can perform, and Beszel in particular has to be deployed before its agent's
-credential can exist.
-
-## Apps
-
-| App | Namespace | Host | Notes |
-| --- | --- | --- | --- |
-| Traefik | `kube-system` | `traefik.watchtower.local` | k3s's bundled install, tuned via `HelmChartConfig`; dashboard behind BasicAuth |
-| AdGuard Home | `adguard` | `dns.watchtower.local` | DNS on :53 via a LoadBalancer Service |
-| Pocket ID | `identity` | `id.watchtower.local` | Passkey-only OIDC provider; HTTPS-only |
-| Vaultwarden | `identity` | `vault.watchtower.local` | Signups closed; HTTP redirects to HTTPS |
-| Beszel | `monitoring` | `beszel.watchtower.local` | Hub Deployment + Agent DaemonSet |
-| Uptime Kuma | `monitoring` | `status.watchtower.local` | `NET_RAW` for ICMP monitors |
-| Paperless-ngx | `docs` | `paperless.watchtower.local` | Worker concurrency pinned to 1; SQLite + Redis |
-| Immich | `immich` | `immich.watchtower.local` | Photo and video backup; PostgreSQL 14 + VectorChord |
-| Registry | `infra` | `registry.watchtower.local` | Private container registry with htpasswd auth |
-| GitHub runner | `infra` | — (outbound to GitHub only) | Option-1 self-hosted Actions runner for Sapphire; see `manifests/watchtower/github-runner/README.md` |
-| Caster | `caster` | `caster.watchtower.local` | Single-tenant Rails application + PostgreSQL 16 |
-| Homer | `home` | `start.watchtower.local` | Static landing page; one ConfigMap, no database, no widgets |
-| **Nextcloud** | `docs` | `drive.watchtower.local` | Self-hosted Google Drive alternative; PostgreSQL 16 + Redis; Collabora Online at `office.watchtower.local` |
-| **JARVIS** | `jarvis` | `ai.watchtower.local` / `jarvis.watchtower.local` | Shared sleepy-warm llama.cpp router (`--models-max 1`); sole GPU owner; see [docs/jarvis.md](docs/jarvis.md) |
-
-Cockpit runs on the host, not in k3s, and is deliberately absent here. Former
-`alpha-llama` inference manifests are retired; Alpha is a JARVIS client.
-
-## Conventions
-
-**Storage.** Application state lives under `/mnt/appdata/<app>` on the
-Watchtower node. Each app gets a statically defined `PersistentVolume`
-(`hostPath`, `storageClassName: appdata`) bound one-to-one to its PVC through
-`claimRef`, so a PVC can never bind to another app's data. Reclaim policy is
-`Retain` — deleting a PVC never deletes data on disk. `deploy.sh` prints the
-`mkdir` commands the node needs if any directories are missing.
-
-**Backups.** Full node and appdata backups are taken to `/mnt/Archive` or
-off-host storage prior to node maintenance and migrations.
-
-**Node pinning.** The volumes are host paths, so every workload carries
-`nodeSelector: kubernetes.io/hostname: watchtower` and every PV a matching
-`nodeAffinity`. If your node is named something else, change it in both places
-and set `WATCHTOWER_NODE` for `deploy.sh`.
-
-**Ingress.** One Traefik `IngressRoute` per app on `*.watchtower.local`, with
-an HTTP route and an HTTPS route. HTTPS uses Traefik's default self-signed
-certificate, which browsers warn about on a `.local` domain. Apps that require
-a secure context — Pocket ID (passkeys), Vaultwarden — get a
-redirect middleware instead of a plain HTTP route. Point the hostnames at the
-Traefik LoadBalancer IP in AdGuard Home; `./deploy.sh --validate` prints the
-exact entries.
-
-Traefik is configured with `allowCrossNamespace: false`, so every route,
-middleware and service reference in this repo is namespace-local.
-
-**Security.** Everything runs unprivileged unless the app genuinely cannot:
-`runAsNonRoot`, all capabilities dropped, `allowPrivilegeEscalation: false`,
-`seccompProfile: RuntimeDefault`, a read-only root filesystem wherever the app
-tolerates one, and `automountServiceAccountToken: false` on every pod that does
-not call the API.
-
-The exceptions, each documented at the top of its manifest:
-
-| Workload | Deviation | Why |
-| --- | --- | --- |
-| AdGuard Home | root + `NET_BIND_SERVICE` | its first-launch check is a bare `os.Getuid() == 0` test, which no capability can satisfy |
-| Uptime Kuma | starts as root, adds `CHOWN`, `SETUID`, `SETGID`, `NET_RAW` | its entrypoint chowns the data volume and then drops to uid 1000 via `setpriv`; the app process itself is unprivileged |
-| Beszel agent | host `/proc`, `/sys`, `/etc` mounts | node metrics — still non-root and read-only, via gopsutil's `HOST_*` vars |
-| JARVIS | root + `IPC_LOCK`; PSA `privileged`; no read-only rootfs; `hostPort` 8080 on `127.0.0.1` | `load-mode=mlock` needs `IPC_LOCK` (baseline PSA forbids it); upstream `llama.cpp:server-cuda` defaults to uid 0 (optional non-root CUDA not validated for this digest); CUDA scratch needs a writable root; loopback `hostPort` serves node-local `OPENAI_BASE_URL` clients without LAN bind |
-| GitHub runner | root + `privileged`; `infra` PSA `privileged`; `START_DOCKER_SERVICE` | Actions Postgres service containers need dockerd; Watchtower has no host `docker.sock` (k3s/containerd), so DinD runs in-process |
-| Alpha campaign | PSA `privileged` ceiling; pod `seccomp`/`AppArmor` `Unconfined` | Phase 2 bubblewrap needs unprivileged user namespaces; RuntimeDefault/baseline PSA block `clone(CLONE_NEWUSER)`. Pods remain non-root with capabilities dropped |
-
-**Host volume ownership.** `fsGroup` does not automatically recurse through in-tree `hostPath`
-volumes. To eliminate brittle manual host `chown` steps, workloads feature self-healing
-`initContainers` (`busybox:1.37` running as root with minimal capabilities `CHOWN`, `FOWNER`, `DAC_OVERRIDE`)
-that automatically prepare directories, establish subpaths, and enforce exact UID/GID
-and mode permissions (`700` for databases) on pod initialization. Application runtimes remain
-unprivileged (`runAsNonRoot: true`, capabilities dropped).
-
-Uptime Kuma is the inverse case: it starts as root and drops to uid 1000 in its
-own entrypoint, so its directory stays `1000:1000` and it needs `CHOWN`,
-`SETUID` and `SETGID` to make the transition.
-
-**Resources.** Every container sets both requests and limits.
-
-## Notes on specific apps
-
-**Traefik** is k3s's bundled install. `helmchartconfig.yaml` layers values onto
-it — do not apply a second Traefik deployment alongside it.
-
-**Paperless-ngx** runs on SQLite with Redis as the Celery broker, the lightest
-configuration that works at homelab document volumes.
-`PAPERLESS_TASK_WORKERS`, `PAPERLESS_THREADS_PER_WORKER` and
-`PAPERLESS_WEBSERVER_WORKERS` are all `1`, so OCR processes documents serially
-and cannot saturate the node. Move to Postgres past a few thousand documents.
-
-**Tailscale is deliberately not in this stack.** It was removed, and re-adding
-it as a workload will not work. Watchtower already runs `tailscaled` as a host
-systemd service, joined to a self-hosted Headscale instance, and a Tailscale
-pod wants the same thing the host process already holds: exclusive use of the
-`tailscale0` TUN interface. The pod loses that race every time and crash-loops
-indefinitely on
-
-```
-wgengine.NewUserspaceEngine(tun "tailscale0") error: tstun.New("tailscale0"): device or resource busy
-```
-
-This is not fixable from inside Kubernetes. `TS_USERSPACE=true` avoids the TUN
-conflict but cannot route for other hosts, which is the entire point of a subnet
-router, and two tailscaled instances on one machine cannot share the interface
-whatever their configuration. If you want the cluster's service CIDR advertised
-to the tailnet, advertise it from the **host** daemon instead:
+## Deploying
 
 ```sh
-sudo tailscale up --advertise-routes=192.0.2.0/24,10.43.0.0/16
+./scripts/install-hooks.sh
+./scripts/bootstrap-sealed-secrets.sh
+./scripts/secrets.sh seal --show
+./deploy.sh --dry-run
+./deploy.sh
 ```
 
-That gets the same reachability with one daemon, one machine identity in
-Headscale, and no interface contention.
+Per-app apply: `./deploy.sh <app>`. Validation only: `./deploy.sh --validate`. Full credential and first-run notes: [docs/SECRETS.md](docs/SECRETS.md). Agent-specific guardrails (including JARVIS self-preservation): [AGENTS.md](AGENTS.md).
+
+## Conventions (short)
+
+**Storage.** App state under `/mnt/appdata/<app>` via static hostPath PVs (`storageClassName: appdata`, reclaim `Retain`).
+
+**Node pinning.** Workloads use `nodeSelector: kubernetes.io/hostname: <node-hostname>` (override with `WATCHTOWER_NODE` for `deploy.sh` if your node name differs).
+
+**Ingress.** Traefik `IngressRoute`s on `*.<site>.local`, with HTTPS via cert-manager / homelab CA where configured.
+
+**Security.** Prefer unprivileged pods (`runAsNonRoot`, dropped capabilities, `RuntimeDefault` seccomp). Documented exceptions live in the app manifests (AdGuard, Uptime Kuma, Beszel agent, JARVIS, GitHub runner, Alpha).
+
+**No Tailscale pod.** Host `tailscaled` already owns `tailscale0`; a cluster Tailscale workload will crash-loop. Advertise routes from the host daemon if needed.

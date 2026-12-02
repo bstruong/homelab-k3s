@@ -29,7 +29,7 @@ pie title Oct 2026 Actions Compute Breakdown
 GitHub's hosted `ubuntu-latest` runner provides only **2 shared vCPUs and 7 GB RAM** with throttled cloud disk I/O. 
 
 Running these jobs on Watchtower's Ryzen 7 9700X unlocks:
-* **4x–6x Parallel Throughput:** Up to 12–16 Zen 5 threads dedicated during compile and mutation passes.
+* **4x, 6x Parallel Throughput:** Up to 12 to 16 Zen 5 threads dedicated during compile and mutation passes.
 * **NVMe Caching:** Persistent host-path caching for Python `uv`, Ruby `bundler`, and Docker layer caches.
 * **Unlimited Minutes:** Zero impact on GitHub's 2,000-minute free tier.
 
@@ -91,7 +91,7 @@ flowchart TD
 #### Step 2: Seal Runner Secrets
 Using the homelab secret workflow (`seal-generic` writes SealedSecret YAML to stdout):
 ```bash
-# In homelab-k3s workspace — paste the REAL token; do not invent one
+# In homelab-k3s workspace: paste the REAL token; do not invent one
 ./scripts/secrets.sh seal-generic github-runner-token infra \
   token="<GITHUB_RUNNER_REGISTRATION_TOKEN>" \
   > manifests/watchtower/github-runner/sealedsecret.yaml
@@ -131,7 +131,7 @@ Sketch (authoritative YAML is in `deployment.yaml`):
 #### Step 4: Apply on Watchtower (owner)
 
 ```bash
-ssh watchtower 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-work'
+ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-work'
 ./deploy.sh --dry-run github-runner
 ./deploy.sh github-runner
 # Confirm Idle at https://github.com/bstruong/sapphire/settings/actions/runners
@@ -147,7 +147,7 @@ is k3s/containerd → no host socket → in-container dockerd via
 **Circuit breaker:** If DinD is unstable, drop workflow `services:` and point
 mutation at host/in-cluster Postgres via `TEST_DATABASE_URL` instead.
 
-**Not live-validated in the manifests PR** — no token sealed, no pod scheduled.
+**Not live-validated in the manifests PR**: no token sealed, no pod scheduled.
 
 ---
 

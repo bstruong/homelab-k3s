@@ -35,8 +35,8 @@ cd /tmp/beszel
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-w -s" -o beszel ./internal/cmd/hub
 
 # Stage to host storage on Watchtower
-scp beszel watchtower:/mnt/appdata/beszel/bin/beszel
-ssh watchtower "chmod 755 /mnt/appdata/beszel/bin/beszel"
+scp beszel <node-hostname>:/mnt/appdata/beszel/bin/beszel
+ssh <node-hostname> "chmod 755 /mnt/appdata/beszel/bin/beszel"
 ```
 
 The Kubernetes deployment mounts `/beszel` using `subPath: bin/beszel` from the `beszel-hub-data` PVC (`/mnt/appdata/beszel`), overriding the standard container binary.

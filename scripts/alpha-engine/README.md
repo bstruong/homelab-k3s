@@ -1,4 +1,4 @@
-# Alpha engine helper (ARCHIVED — pending deletion)
+# Alpha engine helper (ARCHIVED: pending deletion)
 
 Ruby `Engine::Manager` formerly lived in the Alpha repo and mirrored ConfigMap
 lease annotations. **Do not use for new work.**

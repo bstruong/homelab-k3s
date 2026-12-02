@@ -1,8 +1,8 @@
 # Alpha campaign runner on Watchtower
 
 Long Alpha benchmarks run as a **k8s Job** in namespace `alpha`, talking to
-**JARVIS** over ClusterIP. Laptops (Metrotower / Tohsaka) only kick, notify,
-and review — they must not host the graded runner, Lease, or heartbeat.
+**JARVIS** over ClusterIP. Laptops (<workstation-hostname> / <client-hostname>) only kick, notify,
+and review: they must not host the graded runner, Lease, or heartbeat.
 
 ## Phone notify (no email)
 
@@ -11,22 +11,22 @@ ntfy is **deny-all**; topic `alpha-campaigns` uses user `alpha` + a Bearer token
 
 1. Install **ntfy** by **Philipp Heckel** from the App Store.
 2. Default server: `http://ntfy.watchtower.local` (LAN or Tailscale).
-   Use **http**, not https — the iOS app often rejects the private Homelab CA
+   Use **http**, not https: the iOS app often rejects the private Homelab CA
    even when the root is installed/trusted. Jobs still notify over ClusterIP HTTP.
 3. Subscribe to topic **`alpha-campaigns`**. On iOS, authenticate with Vaultwarden
-   username/password (`alpha` / user password) — the app has no Bearer-token field.
+   username/password (`alpha` / user password): the app has no Bearer-token field.
    Campaign Jobs still publish with the token in secret `alpha/alpha-ntfy`.
 
 ## Operator flow
 
 ```bash
-# From Metrotower or Tohsaka (Alpha checkout) — submission only after Alpha cutover
+# From <workstation-hostname> or <client-hostname> (Alpha checkout): submission only after Alpha cutover
 # Phase 5: digest + commit SHAs required for promotable graded Jobs.
 # Runner digest defaults from CronJob / runner-image.pin (React JS+TS bake); override
 # after rebuild: ALPHA_RUNNER_IMAGE=registry.watchtower.local/alpha-runner@sha256:...
 ALPHA_GIT_SHA=<40hex> ALPHA_LAB_GIT_SHA=<40hex> HOMELAB_GIT_SHA=<40hex> \
   ./scripts/alpha_watchtower_kick.sh               # default ALPHA_CAMPAIGN_FROM=ruby
-# Power off — Job continues on Watchtower (Lease + heartbeat + cleanup are in-cluster)
+# Power off: Job continues on Watchtower (Lease + heartbeat + cleanup are in-cluster)
 
 ./scripts/alpha_watchtower_status.sh               # anytime
 ./scripts/alpha_watchtower_review.sh               # CAPABILITY_MAP_LIVE on disk
@@ -46,14 +46,14 @@ on CronJob `alpha-campaign` image + env). Current pin includes the Vite React
 `node_modules` bake (`ALPHA_WEB_REACT_NODE_MODULES` + `ALPHA_WEB_REACT_TS_NODE_MODULES`).
 
 Do **not** use a local `podman`/`docker` `RepoDigests` value from
-`image inspect` — that digest is often a local index/manifest id and can differ
+`image inspect`: that digest is often a local index/manifest id and can differ
 from what the registry serves, which produces `ErrImagePull` on the Job while
 the pin looks “correct” on the laptop.
 
 After rebuild/push, update the pin + CronJob together, `./deploy.sh alpha`, then:
 
 ```bash
-# Registry SoT (skopeo / crane / buildx imagetools — not local RepoDigests)
+# Registry SoT (skopeo / crane / buildx imagetools: not local RepoDigests)
 skopeo inspect --raw docker://registry.watchtower.local/alpha-runner:<tag> \
   | …   # or: docker buildx imagetools inspect … | awk '/Digest:/'
 # Then:
@@ -70,7 +70,7 @@ For `ALPHA_CAMPAIGN_FROM=ruby` (default Watchtower suite; also `all` /
 `coding` / `frontend` / `hotwire`), the Job entrypoint **exits non-zero** after
 pin sync if required scenario dirs are missing under the Alpha worktree
 (`scenarios/ruby-coding`, `frontend-coding`, `hotwire-coding`, and shared
-`web-rails`). Missing trees used to Complete OK / skip-all — fail closed
+`web-rails`). Missing trees used to Complete OK / skip-all: fail closed
 instead. Fix the Alpha pin (or clear `.skip-git-sync` so PVC matches) before
 re-kicking.
 
@@ -95,14 +95,14 @@ Lifecycle contract for the Alpha PR:
 
 ```bash
 # After any in-flight local bench finishes:
-cd ~/Projects/homelab-k3s
-mkdir -p /mnt/appdata/alpha/{artifacts,src}   # on watchtower node (btruong-owned appdata)
+cd <checkout>/homelab-k3s
+mkdir -p /mnt/appdata/alpha/{artifacts,src}   # on <node-hostname>
 ./deploy.sh alpha
 
 # SELinux: hostPath starts as mnt_t; containers need container_file_t
-ssh watchtower 'chcon -Rt container_file_t /mnt/appdata/alpha'
+ssh <node-hostname> 'chcon -Rt container_file_t /mnt/appdata/alpha'
 
-cd ~/Projects/alpha
+cd <checkout>/alpha
 ./docker/alpha-runner/build-push.sh
 ```
 
@@ -119,7 +119,7 @@ ALPHA_JOB_KUBERNETES_SERVICE_PORT=6443 \
   ./scripts/alpha_watchtower_kick.sh
 ```
 
-`./deploy.sh jarvis` applies `lease/jarvis-gpu` **create-if-absent** only — an
+`./deploy.sh jarvis` applies `lease/jarvis-gpu` **create-if-absent** only: an
 existing Lease (empty or held) is left alone so redeploys do not strip
 `resourceVersion` or reset holder state.
 

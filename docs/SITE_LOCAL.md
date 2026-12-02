@@ -13,7 +13,7 @@ This repository is **public**. Manifests and scripts use [RFC 5737](https://www.
 Before applying to a real cluster, substitute your site values **locally** and do **not** commit them:
 
 ```bash
-# example — keep the result uncommitted or in a private fork
+# example: keep the result uncommitted or in a private fork
 find manifests scripts docs -type f \( -name '*.yaml' -o -name '*.md' -o -name '*.sh' \) \
   -exec sed -i \
     -e 's/192\.0\.2\.10/YOUR_WATCHTOWER_LAN_IP/g' \
