@@ -2,14 +2,14 @@
 # ==============================================================================
 # reconcile-host-security.sh
 # Authoritative host-level network security reconciliation script for
-# Watchtower (Fedora Server / K3s) and Metrotower (workstation).
+# <node-hostname> (k3s server) and <workstation-hostname> (workstation).
 #
 # Codifies:
 # 1. LLMNR disablement on systemd-resolved (closes 5355/tcp+udp wildcard sockets).
 # 2. Watchtower firewalld rules (restricts LAN to 22, 53, 80, 443, 9090 while
 #    trusting cni0 and source 10.42.0.0/16). Does NOT trust or bind tailscale0 —
 #    Tailscale firewalld ownership lives in scripts/firewall-tailscale.sh.
-# 3. Metrotower Docker daemon default IP binding (127.0.0.1) to eliminate UFW bypass.
+# 3. <workstation-hostname> Docker daemon default IP binding (127.0.0.1) to eliminate UFW bypass.
 # ==============================================================================
 
 set -euo pipefail
@@ -71,7 +71,7 @@ if command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewa
   ok "firewalld rules reconciled and reloaded"
 fi
 
-# 3. Metrotower Docker default binding
+# 3. <workstation-hostname> Docker default binding
 if [[ -d /etc/docker ]] || command -v dockerd >/dev/null 2>&1; then
   info "Checking Docker daemon default binding IP..."
   mkdir -p /etc/docker

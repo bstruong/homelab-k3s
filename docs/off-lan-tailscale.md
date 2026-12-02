@@ -1,8 +1,6 @@
-# Off-LAN Tailscale (Watchtower host)
+# Off-LAN Tailscale (k3s host)
 
-Operator narrative (private): fleet `machines/watchtower/off-lan-tailscale.md`.
-
-Host scripts in this repo (run on Watchtower with sudo, from a LAN/console session while key auth still works):
+Host scripts in this repo (run on the k3s node with sudo, from a LAN/console session while key auth still works):
 
 ```bash
 sudo bash scripts/install-tailscale.sh
@@ -18,8 +16,8 @@ sudo bash scripts/harden-sshd.sh
 
 **Order when hardening a host:** patched `reconcile-host-security.sh` first, then `firewall-tailscale.sh`. Re-running reconcile must not re-trust Tailscale.
 
-JARVIS over the mesh uses Traefik with `Host(watchtower)` (MagicDNS short name) — not the localhost-only hostPort on `:8080`.
+JARVIS over the mesh uses Traefik with `Host(watchtower)` (MagicDNS short name): not the localhost-only hostPort on `:8080`.
 
-Audit Tailnet exposure with `WATCHTOWER_TS_IP=<watchtower-tailscale-ipv4> ./scripts/audit-network-security.sh` (or auto-detect via `tailscale ip -4 watchtower`). If no Tailscale IP is available, that section is skipped — it does not false-PASS.
+Audit Tailnet exposure with `WATCHTOWER_TS_IP=<watchtower-tailscale-ipv4> ./scripts/audit-network-security.sh` (or auto-detect via `tailscale ip -4 watchtower`). If no Tailscale IP is available, that section is skipped: it does not false-PASS.
 
 Do **not** commit Tailscale auth keys, operator usernames, tailnet FQDNs (`*.ts.net`), or LAN addresses into this public repository.

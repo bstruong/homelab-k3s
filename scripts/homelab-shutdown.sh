@@ -4,7 +4,7 @@
 #
 # Can be run:
 #   1. Directly on Watchtower:  ./scripts/homelab-shutdown.sh
-#   2. Remotely from Metrotower: ./scripts/homelab-shutdown.sh
+#   2. Remotely from <workstation-hostname>: ./scripts/homelab-shutdown.sh
 #
 # Gracefully terminates Dojos, user systemd units, drains/stops k3s pods so
 # databases (PostgreSQL, SQLite, Redis) flush WALs and commit cleanly to disk,
@@ -37,7 +37,7 @@ done
 
 current_host="$(hostname -s 2>/dev/null || hostname)"
 
-# If running remotely from Metrotower, delegate to Watchtower over SSH
+# If running remotely from <workstation-hostname>, delegate to <node-hostname> over SSH
 if [[ "${current_host}" != "watchtower" ]]; then
   echo "===================================================================="
   echo " Watchtower Homelab — Graceful Remote Shutdown"

@@ -2,7 +2,7 @@
 
 > [!IMPORTANT]
 > **Context & Purpose:**  
-> This document records the complete state, work completed, and execution plan for the hardware role reversal between **`watchtower`** (retiring Haswell Intel i7-4790K server @ `192.0.2.10`) and **`metrotower`** (Ryzen 7 9700X workstation @ `192.0.2.11`).  
+> This document records the complete state, work completed, and execution plan for the hardware role reversal between **`watchtower`** (retiring Haswell Intel i7-4790K server @ `192.0.2.10`) and **`<workstation-hostname>`** (Ryzen 7 9700X workstation @ `192.0.2.11`).  
 > Any human engineer or AI agent picking up this task should use this runbook as the definitive single source of truth.
 
 ---
@@ -33,7 +33,7 @@
 
 ### 1.2 Session Chronology & Merged Pull Requests
 
-All changes were strictly managed via the Git feature-branch PR workflow in [`bstruong/homelab-k3s`](file://${HOME}/Projects/homelab-k3s):
+All changes were strictly managed via the Git feature-branch PR workflow in [`bstruong/homelab-k3s`](https://github.com/bstruong/homelab-k3s):
 
 ```mermaid
 gitGraph
@@ -96,17 +96,17 @@ gitGraph
    * Added `target: "_blank"` to all 15 active application cards across Homer, ensuring the dashboard context is maintained and cross-site constraints are decoupled.
 5. **[PR #7 Merged](https://github.com/bstruong/homelab-k3s/pull/7): Cockpit Domain Alignment & CA Certificate**
    * Updated Cockpit URL from raw IP `https://192.0.2.10:9090` to base domain `https://watchtower.local:9090`, aligning eTLD+1 to prevent Firefox `SameSite=Strict` cookie drops.
-   * Created [`manifests/watchtower/cockpit/certificate.yaml`](file://${HOME}/Projects/homelab-k3s/manifests/watchtower/cockpit/certificate.yaml) to manage Cockpit TLS via `cert-manager`.
+   * Created [`manifests/watchtower/cockpit/certificate.yaml`](../manifests/watchtower/cockpit/certificate.yaml) to manage Cockpit TLS via `cert-manager`.
 6. **[PR #8 Merged](https://github.com/bstruong/homelab-k3s/pull/8): Pre-Migration Resilience Package (The "Bad" & "Ugly" Remediation)**
-   * **Authoritative Permissions Ledger ([`scripts/reconcile-appdata-permissions.sh`](file://${HOME}/Projects/homelab-k3s/scripts/reconcile-appdata-permissions.sh)):** Enforces exact audited UIDs and modes across all appdata paths.
-   * **Off-Host Automated Backup ([`scripts/backup-appdata.sh`](file://${HOME}/Projects/homelab-k3s/scripts/backup-appdata.sh)):** Automated PostgreSQL dumps, SQLite backups, secret extraction, and `--numeric-ids` rsync to Metrotower's `/mnt/Archive`.
-   * **Dojo Stack GitOps Manifests ([`manifests/watchtower/dojos/`](file://${HOME}/Projects/homelab-k3s/manifests/watchtower/dojos/)):** Fully declarative Services, Endpoints, Certificates, Middlewares, and IngressRoutes for all 5 dojos, bringing them into GitOps. Deployed and verified live.
+   * **Authoritative Permissions Ledger ([`scripts/reconcile-appdata-permissions.sh`](../scripts/reconcile-appdata-permissions.sh)):** Enforces exact audited UIDs and modes across all appdata paths.
+   * **Off-Host Automated Backup ([`scripts/backup-appdata.sh`](../scripts/backup-appdata.sh)):** Automated PostgreSQL dumps, SQLite backups, secret extraction, and `--numeric-ids` rsync to <workstation-hostname>'s `/mnt/Archive`.
+   * **Dojo Stack GitOps Manifests ([`manifests/watchtower/dojos/`](../manifests/watchtower/dojos/)):** Fully declarative Services, Endpoints, Certificates, Middlewares, and IngressRoutes for all 5 dojos, bringing them into GitOps. Deployed and verified live.
 7. **[PR #9 Merged](https://github.com/bstruong/homelab-k3s/pull/9): Master Hardware Migration Runbook**
    * Authored comprehensive runbook capturing migration plan, pre-flight checklists, provisioning steps, and verification matrix.
 8. **[PR #10 Merged](https://github.com/bstruong/homelab-k3s/pull/10): Backup Script Database User & SQLite Fixes**
    * Corrected PostgreSQL superusers (`caster`, `immich`), switched SQLite backups to Python `sqlite3.backup()` for hot-consistency, and excluded pruned workloads.
 9. **[PR #11](https://github.com/bstruong/homelab-k3s/pull/11): Client Browser CA Trust Configuration**
-   * Added Step 8 detailing Root CA trust installation for Firefox/Zen and Brave on both MacBook Air and Metrotower, plus verification checklists.
+   * Added Step 8 detailing Root CA trust installation for Firefox/Zen and Brave on both <client-hostname> and <workstation-hostname>, plus verification checklists.
 
 ---
 
@@ -114,10 +114,10 @@ gitGraph
 
 | Identified Hazard | Classification | Remediation Strategy (Software & Architecture) | Status |
 | :--- | :--- | :--- | :--- |
-| **Single-Disk Appdata SPOF** | **The Ugly** | Established automated off-host replication pipeline (`scripts/backup-appdata.sh`) dumping databases (PostgreSQL `pg_dumpall`, SQLite `.backup`) and mirroring to Metrotower's 4TB `/mnt/Archive`. | **Implemented** |
+| **Single-Disk Appdata SPOF** | **The Ugly** | Established automated off-host replication pipeline (`scripts/backup-appdata.sh`) dumping databases (PostgreSQL `pg_dumpall`, SQLite `.backup`) and mirroring to <workstation-hostname>'s 4TB `/mnt/Archive`. | **Implemented** |
 | **Chicken-and-Egg DNS Deadlock** | **The Ugly** | Configured dual-resolver upstream fallback on host (`FallbackDNS=1.1.1.1 8.8.8.8`) and documented Router DHCP fallback policy. | **Documented** |
-| **HostPath UID/GID Permission Spaghetti** | **The Ugly** | Audited all 25 directories on `/mnt/appdata` and authored [`scripts/reconcile-appdata-permissions.sh`](file://${HOME}/Projects/homelab-k3s/scripts/reconcile-appdata-permissions.sh) to eliminate permission guess-work. | **Implemented** |
-| **Untracked Host Services (Dojos)** | **The Bad** | Backed up all source files (`${HOME}/dojos`, `python-express-dojo`, `ruby-express-dojo`) to Metrotower and declared full Kubernetes manifests in [`manifests/watchtower/dojos/`](file://${HOME}/Projects/homelab-k3s/manifests/watchtower/dojos/). | **Implemented** |
+| **HostPath UID/GID Permission Spaghetti** | **The Ugly** | Audited all 25 directories on `/mnt/appdata` and authored [`scripts/reconcile-appdata-permissions.sh`](../scripts/reconcile-appdata-permissions.sh) to eliminate permission guess-work. | **Implemented** |
+| **Untracked Host Services (Dojos)** | **The Bad** | Backed up all source files (`${HOME}/dojos`, `python-express-dojo`, `ruby-express-dojo`) to <workstation-hostname> and declared full Kubernetes manifests in [`manifests/watchtower/dojos/`](../manifests/watchtower/dojos/). | **Implemented** |
 | **Cockpit Login Loop & Untrusted Cert** | **The Bad** | Issued homelab CA certificate with SANs (`192.0.2.10`, `watchtower.local`) and aligned Homer domain to `watchtower.local:9090`. Enabled user lingering (`loginctl enable-linger <user>`). | **Resolved & Live** |
 
 ---
@@ -148,7 +148,7 @@ Execute these steps in order when ready to transition the hardware:
 ---
 
 ### Step 3: Run Full Off-Host Pre-Powerdown Backup
-Run the backup script to execute hot database dumps, extract sealed secrets keys, and mirror all files to Metrotower:
+Run the backup script to execute hot database dumps, extract sealed secrets keys, and mirror all files to <workstation-hostname>:
 
 ```bash
 # On Watchtower:
@@ -161,7 +161,7 @@ sudo ${HOME}/homelab-k3s/scripts/backup-appdata.sh
 Scale down stateful workloads so PostgreSQL and SQLite flush all pending Write-Ahead Logs (WAL) cleanly to disk:
 
 ```bash
-SSH_AUTH_SOCK="$(ls -t ${HOME}/.ssh/agent/* | head -1)" ssh watchtower "
+SSH_AUTH_SOCK="$(ls -t ${HOME}/.ssh/agent/* | head -1)" ssh <node-hostname> "
   echo 'Scaling down stateful pods...'
   KUBECONFIG=~/.kube/config kubectl -n caster scale statefulset caster-postgres --replicas=0
   KUBECONFIG=~/.kube/config kubectl -n immich scale statefulset immich-postgres --replicas=0
@@ -180,7 +180,7 @@ SSH_AUTH_SOCK="$(ls -t ${HOME}/.ssh/agent/* | head -1)" ssh watchtower "
 ### Step 5: Clean Host Shutdown & Drive Removal
 1. Shut down Watchtower cleanly:
    ```bash
-   SSH_AUTH_SOCK="$(ls -t ${HOME}/.ssh/agent/* | head -1)" ssh watchtower "sudo poweroff"
+   SSH_AUTH_SOCK="$(ls -t ${HOME}/.ssh/agent/* | head -1)" ssh <node-hostname> "sudo poweroff"
    ```
 2. Wait for power LED on Haswell chassis to turn off.
 3. Unplug power cord.
@@ -188,7 +188,7 @@ SSH_AUTH_SOCK="$(ls -t ${HOME}/.ssh/agent/* | head -1)" ssh watchtower "
 
 > [!CAUTION]
 > **Preserve USB Installer on `/dev/sdc`:**  
-> If external flash drives are connected, do **NOT** wipe the drive labeled with the macOS Monterey installer (used for flashing the MacBook Pro 11,4).
+> If external flash drives are connected, do **NOT** wipe the drive labeled with the macOS Monterey installer (used for flashing the <client-hostname>).
 
 ---
 
@@ -276,7 +276,7 @@ Before deploying cluster workloads, apply these hardware quirks and kernel optim
 
 ### Step 1: Workstation SSH Re-Authentication
 ```bash
-# On Metrotower:
+# On <workstation-hostname>:
 ssh-keygen -R 192.0.2.10
 ssh-keygen -R watchtower
 ssh-keygen -R watchtower.local
@@ -289,11 +289,11 @@ ssh-copy-id <user>@192.0.2.10
 
 ### Step 2: Restore Host Code & Reconcile Permissions
 ```bash
-# Copy back host dotfiles, dojos, and config from Metrotower backup:
+# Copy back host dotfiles, dojos, and config from <workstation-hostname> backup:
 rsync -aHAX --numeric-ids /mnt/Archive/watchtower-backup/host-home/ <user>@watchtower:${HOME}/
 
 # On Watchtower, clone repo and run permissions reconciliation:
-ssh watchtower "
+ssh <node-hostname> "
   git clone https://github.com/bstruong/homelab-k3s.git ~/homelab-k3s
   sudo ~/homelab-k3s/scripts/reconcile-appdata-permissions.sh
 "
@@ -303,14 +303,14 @@ ssh watchtower "
 
 ### Step 3: Install K3s on Watchtower
 ```bash
-ssh watchtower "
+ssh <node-hostname> "
   curl -sfL https://get.k3s.io | sh -s - \
     --write-kubeconfig-mode 644 \
     --disable servicelb \
     --disable traefik
 "
 
-ssh watchtower "
+ssh <node-hostname> "
   mkdir -p ~/.kube
   sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
   sudo chown <user>:<group> ~/.kube/config
@@ -319,20 +319,20 @@ ssh watchtower "
 
 ---
 
-### Step 4: CRITICAL — Restore Sealed Secrets Master Key
+### Step 4: CRITICAL: Restore Sealed Secrets Master Key
 > [!IMPORTANT]
 > The Sealed Secrets controller must have its original decryption key pair restored **BEFORE** any sealed secrets are applied.
 
 ```bash
-# From Metrotower:
-ssh watchtower "kubectl apply -f -" < /mnt/Archive/watchtower-backup/sealed-secrets-master-keys.yaml
+# From <workstation-hostname>:
+ssh <node-hostname> "kubectl apply -f -" < /mnt/Archive/watchtower-backup/sealed-secrets-master-keys.yaml
 ```
 
 ---
 
 ### Step 5: Deploy Cluster Manifests
 ```bash
-ssh watchtower "
+ssh <node-hostname> "
   cd ~/homelab-k3s
   
   echo '1. Applying namespaces...'
@@ -353,7 +353,7 @@ ssh watchtower "
 
 ### Step 6: Configure Cockpit TLS & Allowed Origins
 ```bash
-ssh watchtower "
+ssh <node-hostname> "
   sudo mkdir -p /etc/cockpit/ws-certs.d
   sudo sh -c 'kubectl -n infra get secret cockpit-tls -o jsonpath=\"{.data.tls\\\\.crt}\" | base64 -d > /etc/cockpit/ws-certs.d/50-watchtower.cert'
   sudo sh -c 'kubectl -n infra get secret cockpit-tls -o jsonpath=\"{.data.tls\\\\.key}\" | base64 -d >> /etc/cockpit/ws-certs.d/50-watchtower.cert'
@@ -375,7 +375,7 @@ EOF'
 ### Step 7: Host Network Security Hardening (`firewalld` & LLMNR)
 Execute the host security reconciliation script, then the Tailscale zone script. Order matters: reconcile owns LAN + CNI trust; `firewall-tailscale.sh` is the sole Tailscale firewalld owner.
 ```bash
-ssh watchtower "
+ssh <node-hostname> "
   sudo ${HOME}/homelab-k3s/scripts/reconcile-host-security.sh
   sudo ${HOME}/homelab-k3s/scripts/firewall-tailscale.sh
 "
@@ -402,13 +402,13 @@ Once the `adguard-home` pod is confirmed `1/1 Running`:
 ### Step 9: Client Browser Root CA Trust & Verification (Firefox/Zen & Brave)
 > [!IMPORTANT]
 > All in-cluster HTTPS services (`*.watchtower.local`) and Cockpit (`https://watchtower.local:9090`) present TLS certificates signed by `Watchtower Homelab Intermediate CA`, chaining to the offline `Watchtower Homelab Root CA`.
-> To prevent certificate security warnings (`SEC_ERROR_UNKNOWN_ISSUER` or `NET::ERR_CERT_AUTHORITY_INVALID`) when loading web pages, both **Firefox (or Zen Browser)** and **Brave** on **MacBook Air** and **Metrotower** must trust the Root CA.
+> To prevent certificate security warnings (`SEC_ERROR_UNKNOWN_ISSUER` or `NET::ERR_CERT_AUTHORITY_INVALID`) when loading web pages, both **Firefox (or Zen Browser)** and **Brave** on **<client-hostname>** and **<workstation-hostname>** must trust the Root CA.
 
 #### 1. Public Root CA Certificate Location
-* **On MacBook Air**: Staged in `~/migration-bundle/homelab-ca/ca.crt` (or `~/migration-bundle/homelab-ca/ca.crt`).
-* **On Metrotower**: Located at `${HOME}/watchtower-ca.crt` (or `/mnt/Archive/watchtower-backup/appdata/homelab-ca/ca.crt`).
+* **On <client-hostname>**: Staged in `~/migration-bundle/homelab-ca/ca.crt` (or `~/migration-bundle/homelab-ca/ca.crt`).
+* **On <workstation-hostname>**: Located at `${HOME}/watchtower-ca.crt` (or `/mnt/Archive/watchtower-backup/appdata/homelab-ca/ca.crt`).
 
-#### 2. MacBook Air Configuration
+#### 2. <client-hostname> Configuration
 
 ##### A. Brave Browser (macOS)
 Brave on macOS natively queries the Apple System Keychain via the Security Framework.
@@ -441,7 +441,7 @@ Firefox and Zen Browser manage an independent NSS database (`cert9.db`) by defau
   done
   ```
 
-#### 3. Metrotower (Linux Workstation) Configuration
+#### 3. <workstation-hostname> (Linux Workstation) Configuration
 
 ##### A. Brave Browser (Linux)
 On Linux, Brave/Chromium relies on both the user NSS database (`~/.pki/nssdb`) and system PKI anchors.
@@ -493,9 +493,9 @@ On Linux, Brave/Chromium relies on both the user NSS database (`~/.pki/nssdb`) a
 | **Git Commit Workflow** | Committing directly to `main` branch. | User explicitly mandated: **"for the rest of this preparation prefer to open PRs versus directly committing to main."** Always use feature branches and `gh pr create`. |
 | **Storage Mounting** | Accidental formatting of SATA SSD during Fedora Server installation. | Physically disconnect or uncheck `/dev/sda` during the installation UI. Ensure only `/dev/nvme0n1` is selected. |
 | **Fstab Node Drift** | Mounting `/mnt/appdata` via `/dev/sda1` instead of UUID. | Device letters change when drives are added/removed. **Always use `UUID=<val>` in `/etc/fstab`**. |
-| **Numeric UIDs** | Running blanket `chown -R` on `/mnt/appdata`. | **NEVER** run blanket `chown -R` on `/mnt/appdata`. Run [`scripts/reconcile-appdata-permissions.sh`](file://${HOME}/Projects/homelab-k3s/scripts/reconcile-appdata-permissions.sh) to restore exact per-app ownership. |
+| **Numeric UIDs** | Running blanket `chown -R` on `/mnt/appdata`. | **NEVER** run blanket `chown -R` on `/mnt/appdata`. Run [`scripts/reconcile-appdata-permissions.sh`](../scripts/reconcile-appdata-permissions.sh) to restore exact per-app ownership. |
 | **Sealed Secrets Key Order** | Applying workloads before restoring master keys. | SealedSecrets controller generates a new random master key if none exists. Restore `sealed-secrets-master-keys.yaml` first! |
-| **MacBook USB Media** | Re-flashing USB stick with macOS Monterey installer. | Flash drive on `/dev/sdc` contains Monterey media for MacBook Pro 11,4. Do not overwrite. |
+| **Client USB media** | Re-flashing USB stick with macOS Monterey installer. | Flash drive on `/dev/sdc` contains Monterey media for <client-hostname>. Do not overwrite. |
 | **DNS Lockout** | Powering down Watchtower without setting router DNS fallback. | Client machines and installer will lose all DNS resolution. Set router DNS to `1.1.1.1` before powering down. |
 | **AI Model Constraint** | Agent using `qwen3.8-flash` on server. | **Strict constraint:** Absolutely NO `qwen3.8-flash` on Watchtower. Only `qwen36-coder-hybrid`. |
 | **Headscale/Tailscale** | Attempting to migrate Headscale to official Tailscale. | Explicitly postponed by user. Headscale remains on host daemon. |
@@ -525,9 +525,9 @@ Once post-migration bootstrap is complete, verify each service against this chec
 [ ] https://vim-dojo.watchtower.local    - Vim Dojo exercises live
 [ ] https://dsa-dojo.watchtower.local    - DSA Dojo exercises live
 [ ] https://interview-dojo.watchtower.local - Interview Dojo prep live
-[ ] MacBook Air Firefox/Zen              - Green lock on *.watchtower.local (no cert warnings)
-[ ] MacBook Air Brave                    - Green lock on *.watchtower.local (no cert warnings)
-[x] Metrotower Firefox                   - Green lock on *.watchtower.local (no cert warnings)
-[ ] Metrotower Brave                     - Green lock on *.watchtower.local (no cert warnings)
+[ ] <client-hostname> Firefox/Zen              - Green lock on *.watchtower.local (no cert warnings)
+[ ] <client-hostname> Brave                    - Green lock on *.watchtower.local (no cert warnings)
+[x] <workstation-hostname> Firefox                   - Green lock on *.watchtower.local (no cert warnings)
+[ ] <workstation-hostname> Brave                     - Green lock on *.watchtower.local (no cert warnings)
 ```
 

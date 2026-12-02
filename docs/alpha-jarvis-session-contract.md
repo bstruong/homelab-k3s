@@ -1,4 +1,4 @@
-# Alpha cutover contract — JARVIS GPU session (Phase 4)
+# Alpha cutover contract: JARVIS GPU session (Phase 4)
 
 Homelab owns the Watchtower lifecycle. Alpha owns graded harness code. This
 document is the interface the subsequent **Alpha** PR must call.
@@ -8,7 +8,7 @@ document is the interface the subsequent **Alpha** PR must call.
 1. Graded suites run only as Watchtower `alpha` campaign Jobs.
 2. Laptops may submit/monitor (`alpha_watchtower_kick.sh`) then disconnect.
 3. The Job owns run ID, Lease, wake, heartbeat, cleanup, and GPU release.
-4. Claim-on-demand / release-on-completion — never leave JARVIS permanently on.
+4. Claim-on-demand / release-on-completion: never leave JARVIS permanently on.
 5. Do not merge Alpha’s new lifecycle caller before this homelab Lease interface
    is deployed.
 
@@ -63,7 +63,7 @@ Pod seccomp/AppArmor are `Unconfined` so Phase 2 bubblewrap user namespaces work
 
 ## Alpha PR checklist (follow-up)
 
-1. **`scripts/alpha_watchtower_kick.sh`** — submission only:
+1. **`scripts/alpha_watchtower_kick.sh`**: submission only:
    - Create Job from CronJob template (or equivalent).
    - Confirm acceptance + record run/Job name.
    - Exit. No ConfigMap precheck ownership, no lease acquire, no heartbeat, no SSH hold.
@@ -73,7 +73,7 @@ Pod seccomp/AppArmor are `Unconfined` so Phase 2 bubblewrap user namespaces work
      `JARVIS_SESSION_RUN_ID` is set (Job already owns the session).
    - Keep scripts usable for **non-graded** local diagnostics only; never claim
      graded evidence from a laptop runner.
-3. **Status helpers** — read `lease/jarvis-gpu`, not ConfigMap annotations.
+3. **Status helpers**: read `lease/jarvis-gpu`, not ConfigMap annotations.
 4. After end-to-end validation on Watchtower, homelab deletes:
    - `manifests/watchtower/jarvis/lease-configmap.yaml`
    - ConfigMap dual-read/mirror code (`JARVIS_LEASE_DUAL_READ`)
