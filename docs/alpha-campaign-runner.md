@@ -22,7 +22,7 @@ ntfy is **deny-all**; topic `alpha-campaigns` uses user `alpha` + a Bearer token
 ```bash
 # From Metrotower or Tohsaka (Alpha checkout) — submission only after Alpha cutover
 # Phase 5: digest + commit SHAs required for promotable graded Jobs.
-# Runner digest defaults from CronJob / runner-image.pin (React-baked); override
+# Runner digest defaults from CronJob / runner-image.pin (React JS+TS bake); override
 # after rebuild: ALPHA_RUNNER_IMAGE=registry.watchtower.local/alpha-runner@sha256:...
 ALPHA_GIT_SHA=<40hex> ALPHA_LAB_GIT_SHA=<40hex> HOMELAB_GIT_SHA=<40hex> \
   ./scripts/alpha_watchtower_kick.sh               # default ALPHA_CAMPAIGN_FROM=ruby
@@ -43,7 +43,7 @@ ALPHA_GIT_SHA=<40hex> ALPHA_LAB_GIT_SHA=<40hex> HOMELAB_GIT_SHA=<40hex> \
 
 Durable SoT in this repo: `manifests/watchtower/alpha/runner-image.pin` (mirrored
 on CronJob `alpha-campaign` image + env). Current pin includes the Vite React
-`node_modules` bake (`ALPHA_WEB_REACT_NODE_MODULES`).
+`node_modules` bake (`ALPHA_WEB_REACT_NODE_MODULES` + `ALPHA_WEB_REACT_TS_NODE_MODULES`).
 
 Do **not** use a local `podman`/`docker` `RepoDigests` value from
 `image inspect` — that digest is often a local index/manifest id and can differ

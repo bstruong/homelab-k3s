@@ -66,7 +66,7 @@ ALPHA_GIT_SHA=<40> ALPHA_LAB_GIT_SHA=<40> HOMELAB_GIT_SHA=<40> \
 
 Durable runner pin: `runner-image.pin` (kept in sync with CronJob `image` +
 `ALPHA_RUNNER_IMAGE` / `ALPHA_RUNNER_IMAGE_DIGEST`). Current pin is the
-React-baked registry content digest (`@sha256:a222a5f7…`). Kick may override;
+React JS+TS-baked registry content digest (`@sha256:bfeb9944…`). Kick may override;
 never substitute a local podman/docker `RepoDigests` value. Moving `main` /
 `:latest` defaults stay forbidden. `ALPHA_ALLOW_MOVING_REFS=1` is
 diagnostics-only (not promotable).
