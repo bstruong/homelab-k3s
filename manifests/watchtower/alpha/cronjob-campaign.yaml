@@ -60,7 +60,7 @@ spec:
             # together. Never a local podman/docker RepoDigests value.
             # Kick may still override ALPHA_RUNNER_IMAGE / commit SHAs.
             - name: campaign
-              image: registry.watchtower.local/alpha-runner@sha256:a222a5f79d57f6f63f3180f95de027699d91510a46cbca966bd4f5a9ffb9d9ce
+              image: registry.watchtower.local/alpha-runner@sha256:bfeb994433026174ab1288b7d40f9cdd6d25ea0a82c8beeebc490d858a8703b8
               imagePullPolicy: IfNotPresent
               command: ["/bin/bash", "/entrypoint/entrypoint.sh"]
               env:
@@ -105,9 +105,9 @@ spec:
                 - name: HOMELAB_GIT_SHA
                   value: ""
                 - name: ALPHA_RUNNER_IMAGE
-                  value: "registry.watchtower.local/alpha-runner@sha256:a222a5f79d57f6f63f3180f95de027699d91510a46cbca966bd4f5a9ffb9d9ce"
+                  value: "registry.watchtower.local/alpha-runner@sha256:bfeb994433026174ab1288b7d40f9cdd6d25ea0a82c8beeebc490d858a8703b8"
                 - name: ALPHA_RUNNER_IMAGE_DIGEST
-                  value: "sha256:a222a5f79d57f6f63f3180f95de027699d91510a46cbca966bd4f5a9ffb9d9ce"
+                  value: "sha256:bfeb994433026174ab1288b7d40f9cdd6d25ea0a82c8beeebc490d858a8703b8"
                 - name: ALPHA_ALLOW_MOVING_REFS
                   value: "0"
                 - name: JARVIS_LEASE_HOLDER

@@ -2,4 +2,4 @@
 # Keep in sync with cronjob-campaign.yaml image + ALPHA_RUNNER_IMAGE(_DIGEST).
 # Rebuild: from alpha, ./docker/alpha-runner/build-push.sh then update this file
 # and the CronJob, then ./deploy.sh alpha.
-registry.watchtower.local/alpha-runner@sha256:a222a5f79d57f6f63f3180f95de027699d91510a46cbca966bd4f5a9ffb9d9ce
+registry.watchtower.local/alpha-runner@sha256:bfeb994433026174ab1288b7d40f9cdd6d25ea0a82c8beeebc490d858a8703b8
