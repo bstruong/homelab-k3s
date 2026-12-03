@@ -1,10 +1,8 @@
 # Homelab K3s
 
-Single-node k3s homelab: self-hosted services, Sealed Secrets, network policies, and the GPU runner for the Alpha LLM eval harness.
+Single-node k3s manifests and operator scripts for a self-hosted homelab: apps, Sealed Secrets, network policies, and the GPU runner used by the [Alpha](https://github.com/bstruong/alpha) LLM eval harness. Aimed at operators who want plain `kubectl` YAML rather than custom Helm charts or kustomize overlays for day-to-day deploys.
 
-## What this is
-
-A single-node k3s cluster that runs self-hosted services and the GPU runner for the LLM eval harness [Alpha](https://github.com/bstruong/alpha). Manifests are plain YAML applied with `kubectl` via `deploy.sh` (no custom Helm charts or kustomize overlays for day-to-day deploys).
+**Status:** Active.
 
 **This repository is public and contains no readable credentials.** Secrets are encrypted with [sealed-secrets](https://github.com/bitnami-labs/sealed-secrets) before commit. A pre-commit hook and gitleaks block plaintext leaks. See [docs/SECRETS.md](docs/SECRETS.md). Site-local LAN values use documentation placeholders; see [docs/SITE_LOCAL.md](docs/SITE_LOCAL.md).
 
@@ -53,8 +51,9 @@ A single-node k3s cluster that runs self-hosted services and the GPU runner for 
 | `scripts/` | Deploy helpers, secrets sealing, JARVIS session/lease, host harden |
 | `deploy.sh` | Apply, dry-run, and validate the stack |
 | `AGENTS.md` | Conventions for automated agents working in this repo |
+| `CONTRIBUTING.md` | Short contributor guide (secrets, checks, PR scope) |
 
-## Deploying
+## Quick start
 
 ```sh
 ./scripts/install-hooks.sh
@@ -64,7 +63,7 @@ A single-node k3s cluster that runs self-hosted services and the GPU runner for 
 ./deploy.sh
 ```
 
-Per-app apply: `./deploy.sh <app>`. Validation only: `./deploy.sh --validate`. Full credential and first-run notes: [docs/SECRETS.md](docs/SECRETS.md). Agent-specific guardrails (including JARVIS self-preservation): [AGENTS.md](AGENTS.md).
+Per-app apply: `./deploy.sh <app>`. Validation only: `./deploy.sh --validate`. Full credential and first-run notes: [docs/SECRETS.md](docs/SECRETS.md). Agent-specific guardrails (including JARVIS self-preservation): [AGENTS.md](AGENTS.md). Contribution norms: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Conventions (short)
 
@@ -77,3 +76,7 @@ Per-app apply: `./deploy.sh <app>`. Validation only: `./deploy.sh --validate`. F
 **Security.** Prefer unprivileged pods (`runAsNonRoot`, dropped capabilities, `RuntimeDefault` seccomp). Documented exceptions live in the app manifests (AdGuard, Uptime Kuma, Beszel agent, JARVIS, GitHub runner, Alpha).
 
 **No Tailscale pod.** Host `tailscaled` already owns `tailscale0`; a cluster Tailscale workload will crash-loop. Advertise routes from the host daemon if needed.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
