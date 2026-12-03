@@ -149,6 +149,7 @@ The exceptions, each documented at the top of its manifest:
 | JARVIS | root + `IPC_LOCK`; PSA `privileged`; no read-only rootfs; `hostPort` 8080 on `127.0.0.1` | `load-mode=mlock` needs `IPC_LOCK` (baseline PSA forbids it); upstream `llama.cpp:server-cuda` defaults to uid 0 (optional non-root CUDA not validated for this digest); CUDA scratch needs a writable root; loopback `hostPort` serves node-local `OPENAI_BASE_URL` clients without LAN bind |
 | GitHub runner | root + `privileged`; `infra` PSA `privileged`; `START_DOCKER_SERVICE` | Actions Postgres service containers need dockerd; Watchtower has no host `docker.sock` (k3s/containerd), so DinD runs in-process |
 | Alpha campaign | PSA `privileged` ceiling; pod `seccomp`/`AppArmor` `Unconfined` | Phase 2 bubblewrap needs unprivileged user namespaces; RuntimeDefault/baseline PSA block `clone(CLONE_NEWUSER)`. Pods remain non-root with capabilities dropped |
+| Tailscale Kubernetes Operator | Pods in `tailscale` ns (operator + userspace/L3 proxies); PSA privileged on that namespace | Brian waived 2026-12-03 for MagicDNS Service expose only (no Funnel, no host-TUN subnet-router sidecar). See AGENTS.md invariant 4 exception. |
 
 **Host volume ownership.** `fsGroup` does not automatically recurse through in-tree `hostPath`
 volumes. To eliminate brittle manual host `chown` steps, workloads feature self-healing
@@ -174,26 +175,24 @@ configuration that works at homelab document volumes.
 `PAPERLESS_WEBSERVER_WORKERS` are all `1`, so OCR processes documents serially
 and cannot saturate the node. Move to Postgres past a few thousand documents.
 
-**Tailscale is deliberately not in this stack.** It was removed, and re-adding
-it as a workload will not work. Watchtower already runs `tailscaled` as a host
-systemd service, joined to a self-hosted Headscale instance, and a Tailscale
-pod wants the same thing the host process already holds: exclusive use of the
-`tailscale0` TUN interface. The pod loses that race every time and crash-loops
-indefinitely on
+**Tailscale subnet-router / host-TUN pods stay out of this stack.** A pod that
+wants exclusive use of the host `tailscale0` TUN will crash-loop against the
+host `tailscaled` systemd service:
 
 ```
 wgengine.NewUserspaceEngine(tun "tailscale0") error: tstun.New("tailscale0"): device or resource busy
 ```
 
-This is not fixable from inside Kubernetes. `TS_USERSPACE=true` avoids the TUN
-conflict but cannot route for other hosts, which is the entire point of a subnet
-router, and two tailscaled instances on one machine cannot share the interface
-whatever their configuration. If you want the cluster's service CIDR advertised
-to the tailnet, advertise it from the **host** daemon instead:
+**Exception (Brian waived 2026-12-03):** the official **Tailscale Kubernetes
+Operator** may be installed (Helm `tailscale/tailscale-operator` in namespace
+`tailscale`, operator tagged `tag:k8s-operator`) for **MagicDNS Service expose
+only** — no Funnel, ClusterIP Services only. Operator proxy pods use userspace
+networking and do not claim `tailscale0`. Do not reintroduce a host-TUN
+subnet-router sidecar.
+
+If you need the cluster service CIDR on the tailnet as a subnet route, advertise
+it from the **host** daemon instead of a pod:
 
 ```sh
 sudo tailscale up --advertise-routes=192.0.2.0/24,10.43.0.0/16
 ```
-
-That gets the same reachability with one daemon, one machine identity in
-Headscale, and no interface contention.
