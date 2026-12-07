@@ -53,11 +53,13 @@ function connect(){const s=io(url,{transports:["websocket"],reconnection:false})
     s.once("info",()=>{clearTimeout(t);res(s);}); s.once("connect_error",e=>{clearTimeout(t);rej(e);});});}
 function emit(s,ev,...a){return new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error("timeout "+ev)),20000);
   s.emit(ev,...a,ack=>{clearTimeout(t);res(ack);});});}
-function once(s,ev){return new Promise(r=>s.once(ev,r));}
+function once(s,ev,ms=20000,fb){return new Promise((res,rej)=>{
+  const t=setTimeout(()=>fb!==undefined?res(fb):rej(new Error("timeout "+ev)),ms);
+  s.once(ev,v=>{clearTimeout(t);res(v);});});}
 function cfgOf(n){let c=n&&n.config; if(typeof c==="string"){try{c=JSON.parse(c);}catch{c={};}} return c||{};}
 (async()=>{
   const s=await connect();
-  const monitorsP=once(s,"monitorList"), notesP=once(s,"notificationList");
+  const monitorsP=once(s,"monitorList"), notesP=once(s,"notificationList",20000,{});
   const login=await emit(s,"login",{username:user,password:pass,token:totp});
   if(!login||login.ok!==true){console.error("login failed",JSON.stringify(login)); process.exit(1);}
   const byName=new Map(Object.values(await monitorsP||{}).map(m=>[m.name,m]));
