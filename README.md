@@ -39,7 +39,7 @@ A single-node k3s cluster that runs self-hosted services and the GPU runner for 
 - **Traefik** for HTTP/HTTPS IngressRoutes; `allowCrossNamespace: false`.
 - **NetworkPolicies** on selected apps (egress/ingress least privilege).
 - **Sealed Secrets** for credentials, plus **gitleaks** and a **pre-commit hook** (`scripts/install-hooks.sh`).
-- **Tailscale** on the host (`tailscaled`), not as a pod; see [docs/off-lan-tailscale.md](docs/off-lan-tailscale.md).
+- **Tailscale** on the host (`tailscaled`); official **Kubernetes Operator** allowed for MagicDNS Service expose only (no Funnel, no host-TUN sidecars). See [docs/off-lan-tailscale.md](docs/off-lan-tailscale.md) and [AGENTS.md](AGENTS.md).
 - **Script-based** reconcile and hardening (`deploy.sh`, `scripts/reconcile-host-security.sh`, firewall/sshd helpers).
 
 ## Repo layout
@@ -74,6 +74,6 @@ Per-app apply: `./deploy.sh <app>`. Validation only: `./deploy.sh --validate`. F
 
 **Ingress.** Traefik `IngressRoute`s on `*.<site>.local`, with HTTPS via cert-manager / homelab CA where configured.
 
-**Security.** Prefer unprivileged pods (`runAsNonRoot`, dropped capabilities, `RuntimeDefault` seccomp). Documented exceptions live in the app manifests (AdGuard, Uptime Kuma, Beszel agent, JARVIS, GitHub runner, Alpha).
+**Security.** Prefer unprivileged pods (`runAsNonRoot`, dropped capabilities, `RuntimeDefault` seccomp). Documented exceptions live in the app manifests (AdGuard, Uptime Kuma, Beszel agent, JARVIS, GitHub runner, Alpha, Tailscale Kubernetes Operator).
 
-**No Tailscale pod.** Host `tailscaled` already owns `tailscale0`; a cluster Tailscale workload will crash-loop. Advertise routes from the host daemon if needed.
+**No Tailscale host-TUN pod.** Host `tailscaled` already owns `tailscale0`; a subnet-router / host-TUN sidecar will crash-loop. **Exception (Brian waived 2026-12-03):** the official Tailscale Kubernetes Operator (`tailscale` namespace, `tag:k8s-operator`) may expose ClusterIP Services via MagicDNS only — no Funnel; proxies use userspace networking. Advertise subnet routes from the host daemon if needed. Documented with other exceptions in app manifests / AGENTS.md.
