@@ -17,7 +17,7 @@ A single-node k3s cluster that runs self-hosted services and the GPU runner for 
 | Pocket ID | Passkey-only OIDC provider |
 | Vaultwarden | Bitwarden-compatible password manager |
 | Beszel | Node metrics hub and agent |
-| Uptime Kuma | Uptime monitoring and status page |
+| Uptime Kuma | Uptime monitoring and status page ([Circles/Carnelian monitors](docs/uptime-kuma-monitors.md)) |
 | ntfy | Push notification sink for monitors and Alpha campaigns |
 | Paperless-ngx | Document archive (OCR) |
 | Immich | Photo and video library |
