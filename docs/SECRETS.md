@@ -13,7 +13,7 @@ Credentials reach the cluster one of two ways.
 generates a keypair inside the cluster. `kubeseal` encrypts a Secret to the
 public half, producing a `SealedSecret` that only that controller can decrypt.
 Those encrypted manifests live in this repo at
-`manifests/watchtower/<app>/sealedsecret.yaml` and are safe to publish — an
+`manifests/watchtower/<app>/sealedsecret.yaml` and are safe to publish: an
 attacker with the whole repository gets ciphertext and nothing else.
 
 **Direct Secrets (the fallback).** `scripts/secrets.sh apply` creates ordinary
@@ -48,7 +48,7 @@ backup file is gitignored, but move it offline rather than relying on that.
 `scripts/install-hooks.sh` points `core.hooksPath` at `scripts/git-hooks`. The
 pre-commit hook rejects:
 
-* any file containing `kind: Secret` — seal it instead
+* any file containing `kind: Secret`: seal it instead
 * `stringData:` blocks
 * `.env` files, `*.pem`, `*.key`, and SSH private keys
 * Tailscale auth keys (`tskey-…`) and Postgres URLs with inline passwords
@@ -57,7 +57,7 @@ pre-commit hook rejects:
 `.gitignore` covers the plaintext intermediates and key backups. `.gitleaks.toml`
 drives full-history scanning: `gitleaks detect`.
 
-The hook is a safety net, not a boundary — `--no-verify` bypasses it. The real
+The hook is a safety net, not a boundary: `--no-verify` bypasses it. The real
 protection is that no workflow here ever writes a plaintext credential to disk.
 
 ## The secrets
@@ -80,7 +80,7 @@ protection is that no workflow here ever writes a plaintext credential to disk.
 
 Nothing aborts `deploy.sh` any more. Every key is marked optional (a `?` suffix
 in `SECRET_SPECS`), so one missing credential never stops the other apps from
-deploying — the affected pod sits in `CreateContainerConfigError` and the deploy
+deploying: the affected pod sits in `CreateContainerConfigError` and the deploy
 reports it per app.
 
 Tailscale's `authkey` was the one required key, on the grounds that a subnet
@@ -96,14 +96,14 @@ instead of an abort. `deploy.sh` names the exact consequence per app.
 The one genuinely graceful case is Traefik: without `traefik-dashboard-auth`
 the dashboard route returns 500 and Traefik itself is unaffected.
 
-Beszel is optional for a different reason — its key *cannot* exist before the
+Beszel is optional for a different reason: its key *cannot* exist before the
 first deploy. See the ordering section below.
 
 Notes on the ones with sharp edges:
 
 * **`traefik-dashboard-auth/users`** is an htpasswd line, not a password. Only
   the bcrypt hash is stored; the password is shown once by `--show`.
-* **`beszel-agent/hub-public-key`** cannot be generated ahead of time — see
+* **`beszel-agent/hub-public-key`** cannot be generated ahead of time: see
   below.
 * **`github-runner-token/access-token`** is a durable GitHub PAT (classic
   `repo` scope, or fine-grained with runner admin on `bstruong/sapphire`).
@@ -117,7 +117,7 @@ Notes on the ones with sharp edges:
   ```
 
   See `manifests/watchtower/github-runner/README.md`. Do not invent tokens.
-  Do not seal interactive `gh auth` OAuth tokens long-term — use a dedicated
+  Do not seal interactive `gh auth` OAuth tokens long-term: use a dedicated
   runner PAT. Registration tokens expire ~1h and are emergency-only.
 
 ## Ordering: Beszel
@@ -125,7 +125,7 @@ Notes on the ones with sharp edges:
 The hub creates its SSH keypair on first start, so the agent's Secret cannot
 exist until the hub has run once.
 
-1. `./deploy.sh beszel` — the agent CrashLoops until step 4. That is expected.
+1. `./deploy.sh beszel`: the agent CrashLoops until step 4. That is expected.
 2. Open <https://beszel.watchtower.local> and create the admin account.
 3. **Add System** → copy the public key it displays.
 4. `./scripts/secrets.sh seal beszel --force` (or `apply beszel --force`) and
@@ -139,23 +139,23 @@ Register the system in the hub with host `watchtower` and port `45876`.
 These apps own their own credential store and set it up through a first-run
 wizard. Nothing in a manifest can provision them.
 
-**AdGuard Home** — <https://dns.watchtower.local> runs a setup wizard. Set the
+**AdGuard Home**: <https://dns.watchtower.local> runs a setup wizard. Set the
 admin interface to port **3000** and DNS to **53**; the Service and probes
 assume 3000. The password is bcrypt-hashed into
 `/mnt/appdata/adguard-home/conf/AdGuardHome.yaml`. To reset it, edit the
 `users:` block on the node and restart the deployment.
 
 
-**Pocket ID** — passkey-only, so there is no admin password. The first-run
+**Pocket ID**: passkey-only, so there is no admin password. The first-run
 setup link is printed in the pod log:
 `kubectl -n identity logs deploy/pocket-id | grep -i setup`. Note that passkeys
-are bound to `APP_URL` — changing the hostname later invalidates every
+are bound to `APP_URL`: changing the hostname later invalidates every
 registered credential.
 
-**Uptime Kuma** — the first page load creates the admin account. Do it promptly;
+**Uptime Kuma**: the first page load creates the admin account. Do it promptly;
 until then, anyone who can reach the host can claim it.
 
-**Vaultwarden master passwords** — chosen per user in the web vault and never
+**Vaultwarden master passwords**: chosen per user in the web vault and never
 sent to the server. They cannot be provisioned, and there is no recovery.
 `SIGNUPS_ALLOWED` is `false`; invite users from the `/admin` panel.
 
@@ -173,17 +173,17 @@ once at container start.
 
 ## If something leaks
 
-1. Rotate at the source first — change the Postgres password, regenerate the
+1. Rotate at the source first: change the Postgres password, regenerate the
    Vaultwarden admin token, revoke the key at whichever service issued it. A
    credential removed from git but still valid is still leaked.
 2. Rotate with `--force` as above and redeploy.
 3. Only then worry about the history. Rewriting it with `git filter-repo` is
    worth doing, but treat anything ever pushed to a public remote as
-   permanently disclosed — clones, forks and caches keep it.
+   permanently disclosed: clones, forks and caches keep it.
 4. If the sealed-secrets private key itself is exposed, rotate the controller's
    keypair and re-seal everything; the committed ciphertext must be considered
    readable.
 
 ## Site inventory
 
-LAN IPs, MACs, and tailnet FQDNs are out of scope for this public repo — see [SITE_LOCAL.md](./SITE_LOCAL.md).
+LAN IPs, MACs, and tailnet FQDNs are out of scope for this public repo: see [SITE_LOCAL.md](./SITE_LOCAL.md).

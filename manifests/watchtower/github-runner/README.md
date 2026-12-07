@@ -11,11 +11,11 @@ No `ServiceAccount` / RBAC: outbound HTTPS to GitHub only; `automountServiceAcco
 This PR ships manifests + runbook only. Live apply needs secrets and cluster
 access the agent does not have:
 
-1. **Real registration token or PAT** — never invent or commit plaintext.
-2. **SealedSecret** — `manifests/watchtower/github-runner/sealedsecret.yaml` is
+1. **Real registration token or PAT**: never invent or commit plaintext.
+2. **SealedSecret**: `manifests/watchtower/github-runner/sealedsecret.yaml` is
    intentionally absent until the owner seals.
-3. **Cluster apply** — `./deploy.sh github-runner` on Watchtower after seal.
-4. **GitHub spending limit $0** — verify in Billing settings (plan Phase 1).
+3. **Cluster apply**: `./deploy.sh github-runner` on Watchtower after seal.
+4. **GitHub spending limit $0**: verify in Billing settings (plan Phase 1).
 
 Until the Secret exists, the pod stays in `CreateContainerConfigError`.
 
@@ -32,9 +32,9 @@ cannot survive that loop. The Deployment therefore expects a durable
 Create a **classic** PAT with `repo` scope (private repos), or a
 **fine-grained** PAT on `bstruong/sapphire` with permission to manage
 self-hosted runners (Administration: Read and write). `gh` cannot mint
-classic/fine-grained PATs via API — create one in GitHub → Settings →
+classic/fine-grained PATs via API: create one in GitHub → Settings →
 Developer settings. An interim restore may temporarily use a `gh auth`
-OAuth token — replace it ASAP with a dedicated classic (`repo`) or
+OAuth token: replace it ASAP with a dedicated classic (`repo`) or
 fine-grained runner PAT, reseal `access-token`, and re-apply. Do **not**
 leave interactive OAuth sealed long-term.
 
@@ -58,7 +58,7 @@ kubectl -n infra rollout restart deploy/github-runner-sapphire
 If you must bring the runner back before a PAT exists, mint a registration
 token and temporarily point the Deployment at `RUNNER_TOKEN` / key `token`
 (or set `EPHEMERAL=0` so one registration sticks). Revert to the PAT shape
-above as soon as possible — a registration token expires in ~1h and will
+above as soon as possible: a registration token expires in ~1h and will
 CrashLoop under `EPHEMERAL=1` after the next job.
 
 ```bash
@@ -76,7 +76,7 @@ SealedSecret) and re-apply.
 
 ```bash
 # Host dirs (deploy.sh usually prints these if missing)
-ssh watchtower 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-work'
+ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-work'
 
 # Dry-run first
 ./deploy.sh --dry-run github-runner
@@ -110,7 +110,7 @@ Watchtower runs **k3s + containerd**, not a host Docker daemon, so mounting
 
 With that, Actions can start `services: postgres:` and the job reaches it on
 `localhost:5432` (job on host network path) or via the service label when the
-job itself runs in a container — matching GitHub's service-container docs.
+job itself runs in a container: matching GitHub's service-container docs.
 
 ### Circuit breaker (if DinD misbehaves on Watchtower)
 
@@ -152,6 +152,6 @@ Treat the DinD path as **designed + documented**; confirm with a
 
 - Private repository only (`bstruong/sapphire`).
 - Outbound HTTPS (443) only; no inbound ports.
-- Privileged + root is a documented exception for DinD — do not reuse this
+- Privileged + root is a documented exception for DinD: do not reuse this
   pattern for ordinary apps.
 - JARVIS keeps the GPU; this runner is CPU/RAM only (limits leave headroom).

@@ -1,4 +1,4 @@
-# JARVIS — shared Watchtower inference
+# JARVIS: shared Watchtower inference
 
 JARVIS is the single GPU-backed LLM inference engine on Watchtower. It lives
 in this repo under `manifests/watchtower/jarvis/`. App repos (Alpha, Beta,
@@ -19,37 +19,37 @@ Former GPU owners `alpha-llama` and `gemma-llama` are retired. GGUF weights on
 `/mnt/models` are **not** deleted; JARVIS mounts them read-only via
 `jarvis-models`.
 
-**Do not** point clients at `http://192.0.2.10:8080` — hostPort is
+**Do not** point clients at `http://192.0.2.10:8080`: hostPort is
 loopback-only and LAN 8080 is firewalled.
 
 ## Sleepy-warm demand policy
 
-1. **One resident GGUF** — Deployment claims `nvidia.com/gpu: 1`. Router args
+1. **One resident GGUF**: Deployment claims `nvidia.com/gpu: 1`. Router args
    `--models-preset` + `--models-max 1`. Clients name a preset id; JARVIS
    loads/swaps; the previous model unloads.
-2. **Wake on demand** — Default `replicas: 0`. Prefer
+2. **Wake on demand**: Default `replicas: 0`. Prefer
    `./scripts/jarvis-session.sh begin …` (acquire + scale 1 + `/health`).
    `./scripts/jarvis-up.sh` remains a thin wake helper.
-3. **Safety reconciler** — CronJob `jarvis-idle-sleep` every 10 minutes runs
+3. **Safety reconciler**: CronJob `jarvis-idle-sleep` every 10 minutes runs
    `jarvis-reconcile-idle.sh`: refresh activity from llama.cpp `/metrics`,
    expire stale Lease holders, and scale to 0 only when idle past ~60 minutes
    with no live holder. Unreachable metrics **never** force scale-down.
-4. **Leases** — Exclusive long eval / agent work uses native Lease
+4. **Leases**: Exclusive long eval / agent work uses native Lease
    `jarvis-gpu` (holder, run ID, renew time, duration). CAS acquire prevents
    two live holders.
-5. **Same client path** — `health → (wake if down) → POST /v1/chat/completions`
+5. **Same client path**: `health → (wake if down) → POST /v1/chat/completions`
    with `model: <preset>`.
 
 ### Assumptions for apps
 
 | Assumption | Answer |
 | --- | --- |
-| JARVIS is always up | **No** — health-check / wake |
-| My model id is always resident | **No** — router may swap unless you hold a lease |
+| JARVIS is always up | **No**: health-check / wake |
+| My model id is always resident | **No**: router may swap unless you hold a lease |
 | I need my own llama Deployment | **No** |
-| I can run during Alpha’s leased eval | **No** — wait or fail loud |
+| I can run during Alpha’s leased eval | **No**: wait or fail loud |
 | Overnight silence parks the GPU | **Yes** |
-| Graded Alpha suites keep JARVIS up from a laptop | **No** — Watchtower Job owns the session |
+| Graded Alpha suites keep JARVIS up from a laptop | **No**: Watchtower Job owns the session |
 
 ## Session interface (preferred)
 
@@ -80,7 +80,7 @@ Operators may still use the thin wrappers:
 | **Omega / Pi** | Long sessions should `begin` before heavy runs and `end` in cleanup |
 | **Any** | A live Lease holder blocks idle reclaim |
 
-Activity warmth without a lease: chat traffic alone is enough — the reconciler
+Activity warmth without a lease: chat traffic alone is enough: the reconciler
 compares llama.cpp token/request metric counters and refreshes
 `last-activity-at` when they grow.
 
@@ -125,5 +125,5 @@ GGUF weights under `/mnt/models` stay.
 ## Preset SoT
 
 Edit `manifests/watchtower/jarvis/configmap.yaml` and re-apply. Do not treat
-Alpha’s local `engine/models.ini` as production truth — it is a client-side
+Alpha’s local `engine/models.ini` as production truth: it is a client-side
 mirror / lab aid at most.
