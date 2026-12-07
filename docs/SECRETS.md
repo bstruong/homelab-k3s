@@ -153,7 +153,9 @@ are bound to `APP_URL`: changing the hostname later invalidates every
 registered credential.
 
 **Uptime Kuma**: the first page load creates the admin account. Do it promptly;
-until then, anyone who can reach the host can claim it.
+until then, anyone who can reach the host can claim it. Monitors live in the
+app SQLite PVC (not git). Circles / Carnelian HTTP monitors and the ensure
+script: [uptime-kuma-monitors.md](uptime-kuma-monitors.md).
 
 **Vaultwarden master passwords**: chosen per user in the web vault and never
 sent to the server. They cannot be provisioned, and there is no recovery.
