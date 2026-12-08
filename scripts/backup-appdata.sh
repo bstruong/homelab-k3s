@@ -48,6 +48,12 @@ if kubectl -n immich get pod immich-postgres-0 &>/dev/null; then
   kubectl -n immich exec immich-postgres-0 -- pg_dumpall -U immich | gzip > "$BACKUP_TEMP/immich-postgres.sql.gz"
 fi
 
+# Circles PostgreSQL (app + queue DBs; user 'circles')
+if kubectl -n circles get pod circles-pg-0 &>/dev/null; then
+  echo "  Dumping Circles PostgreSQL..."
+  kubectl -n circles exec circles-pg-0 -- pg_dumpall -U circles | gzip > "$BACKUP_TEMP/circles-postgres.sql.gz"
+fi
+
 # Vaultwarden SQLite backup (hot-safe via Python stdlib)
 if [[ -f "/mnt/appdata/vaultwarden/db.sqlite3" ]]; then
   echo "  Backing up Vaultwarden SQLite..."

@@ -1,15 +1,18 @@
 # Uptime Kuma monitors (Circles / Carnelian)
 
 Monitors live in Uptime Kuma’s SQLite PVC (`/mnt/appdata/uptime-kuma`), not in
-git. Alerts use ntfy topic `watchtower-alerts`.
+git. Alerts use ntfy topic `watchtower-alerts`. See also
+[observability-mvp.md](observability-mvp.md).
 
 ## Desired monitors
 
-| Name | In-cluster URL |
-| --- | --- |
-| `circles /up` | `http://circles.circles.svc.cluster.local/up` |
-| `carnelian /up` | `http://carnelian-mcp.carnelian.svc.cluster.local/up` |
-| `carnelian /mcp/health` | `http://carnelian-mcp.carnelian.svc.cluster.local/mcp/health` |
+| Name | Type | Target |
+| --- | --- | --- |
+| `circles /up` | HTTP | `http://circles.circles.svc.cluster.local/up` |
+| `carnelian /up` | HTTP | `http://carnelian-mcp.carnelian.svc.cluster.local/up` |
+| `carnelian /mcp/health` | HTTP | `http://carnelian-mcp.carnelian.svc.cluster.local/mcp/health` |
+| `carnelian gmail sync` | Push | interval 2700s → env `UPTIME_KUMA_PUSH_URL_SYNC` |
+| `circles jobs` | Push | interval 2700s → env `UPTIME_KUMA_PUSH_URL_JOBS` |
 
 Services: Circles `circles` (ns `circles`, :80); Carnelian `carnelian-mcp`
 (ns `carnelian`, :80) — see each app’s `deploy/k8s/`. **Skip** Circles
@@ -32,9 +35,11 @@ DRY_RUN=1 ./scripts/uptime-kuma-ensure-monitors.sh
 unset UPTIME_KUMA_PASSWORD UPTIME_KUMA_USERNAME
 ```
 
-Socket.IO (`login` / `add`) via `kubectl exec` into the Kuma pod. Skips existing
-names; attaches default / ntfy (`watchtower-alerts`) channels when present.
-Never print or commit credentials.
+Socket.IO (`login` / `add` / `getMonitor`) via `kubectl exec`. Skips existing
+names; attaches ntfy (`watchtower-alerts`). JSON `push[]` has in-cluster URLs —
+seal with `./scripts/secrets.sh seal-generic` into
+`sealed-secret-push-{carnelian,circles}.yaml` (keys above); wire via
+`secretKeyRef`. Never print/commit plaintext tokens.
 
 ## Manual UI fallback
 
@@ -47,7 +52,13 @@ Never print or commit credentials.
 
 ## Homer
 
-Workspace links use MagicDNS **short** names `http://circles-mcp` and
-`http://carnelian-mcp` (no `*.ts.net` in this public tree —
-[SITE_LOCAL.md](SITE_LOCAL.md)). HTTPS later. If a short name hits a stale
-device, fix Tailscale naming or substitute the full FQDN locally (do not commit).
+Workspace links use MagicDNS **short** names `http://circles-mcp`,
+`http://carnelian-mcp`, plus `/jobs` for Mission Control (no `*.ts.net` in this
+public tree — [SITE_LOCAL.md](SITE_LOCAL.md)). HTTPS later. If a short name hits
+a stale device, fix Tailscale naming or substitute the full FQDN locally (do not
+commit).
+
+## Kuma `.bak*` prune (host)
+
+List `/mnt/appdata/uptime-kuma/kuma.db.bak*`, `sqlite3 … 'PRAGMA integrity_check;'`,
+keep live `kuma.db` and the newest verified `.bak*`, delete only identified junk.
