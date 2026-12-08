@@ -21,6 +21,10 @@ spec:
       nodeSelector:
         kubernetes.io/hostname: watchtower
       automountServiceAccountToken: false
+      # Private registry pull auth (same pattern as caster/alpha). Node
+      # /etc/rancher/k3s/registries.yaml is a fallback; keep this explicit.
+      imagePullSecrets:
+        - name: registry-pull
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -89,7 +93,9 @@ spec:
               memory: 64Mi
       containers:
         - name: odysseus
-          image: ghcr.io/odysseus-dev/odysseus:1.0.3-dev.9712a54
+          # Built from odysseus `dev` @ 4933790c4fe1 (gemma4 ctx-budget fix); pin is the
+          # registry Docker-Content-Digest (not a local podman/docker RepoDigest).
+          image: registry.watchtower.local/odysseus@sha256:c4230e1d39732ba2081dd3794ba05ec069424a9e8942f0c1269582cf9d19f466
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
