@@ -67,16 +67,12 @@ FRIDAY_JOB_KUBERNETES_SERVICE_PORT=6443 \
 
 ## Image
 
-CronJob ships `registry.watchtower.local/friday-runner:bootstrap` (no digest yet)
-so `./deploy.sh --dry-run` / apply of the template is safe before the first push.
-**Live Jobs need a digest pin** — kick supplies `FRIDAY_RUNNER_IMAGE=...@sha256:...`.
-
-Build/push from the FRIDAY repo, then update the pin:
+CronJob ships a registry content digest pin (`runner-image.pin`). Kick may override
+`FRIDAY_RUNNER_IMAGE=...@sha256:...` after rebuild/push.
 
 ```bash
 cd <checkout>/friday
-FRIDAY_RUNNER_IMAGE=registry.watchtower.local/friday-runner:bootstrap \
-  ./docker/friday-runner/build-push.sh
+./docker/friday-runner/build-push.sh
 # Record registry content digest into runner-image.pin + cronjob-campaign.yaml
 # (image + FRIDAY_RUNNER_IMAGE + FRIDAY_RUNNER_IMAGE_DIGEST), then:
 #   ./deploy.sh friday
