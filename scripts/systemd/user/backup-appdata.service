@@ -1,0 +1,17 @@
+[Unit]
+Description=Watchtower off-host appdata backup (dumps + sealed-secrets + rsync)
+Documentation=https://github.com/bstruong/homelab-k3s
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Site-local DEST_HOST / DEST_PATH / DEST_USER (never commit real values)
+EnvironmentFile=-%h/.config/homelab/backup-appdata.env
+ExecStart=%h/homelab-k3s/scripts/backup-appdata.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+[Install]
+WantedBy=default.target
