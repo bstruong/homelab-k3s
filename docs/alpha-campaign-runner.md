@@ -10,9 +10,10 @@ ntfy is **deny-all**; topic `alpha-campaigns` uses user `alpha` + a Bearer token
 (secret `alpha/alpha-ntfy`, minted on the ntfy pod).
 
 1. Install **ntfy** by **Philipp Heckel** from the App Store.
-2. Default server: `http://ntfy.watchtower.local` (LAN or Tailscale).
+2. Default server: `http://ntfy` (Tailscale MagicDNS; Tailscale must be on).
    Use **http**, not https: the iOS app often rejects the private Homelab CA
-   even when the root is installed/trusted. Jobs still notify over ClusterIP HTTP.
+   even when the root is installed/trusted, and the URL must exactly match
+   `NTFY_BASE_URL`. Jobs still notify over ClusterIP HTTP.
 3. Subscribe to topic **`alpha-campaigns`**. On iOS, authenticate with Vaultwarden
    username/password (`alpha` / user password): the app has no Bearer-token field.
    Campaign Jobs still publish with the token in secret `alpha/alpha-ntfy`.
