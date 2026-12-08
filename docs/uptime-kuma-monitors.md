@@ -17,18 +17,24 @@ Services: Circles `circles` (ns `circles`, :80); Carnelian `carnelian-mcp`
 
 ## Script
 
+Admin credentials live in Secret `monitoring/uptime-kuma-admin` (see
+[SECRETS.md](SECRETS.md)) — not Vaultwarden.
+
 ```sh
-export UPTIME_KUMA_USERNAME='...'   # Vaultwarden
-export UPTIME_KUMA_PASSWORD='...'
+export UPTIME_KUMA_USERNAME="$(kubectl -n monitoring get secret uptime-kuma-admin \
+  -o jsonpath='{.data.username}' | base64 -d)"
+export UPTIME_KUMA_PASSWORD="$(kubectl -n monitoring get secret uptime-kuma-admin \
+  -o jsonpath='{.data.password}' | base64 -d)"
 # export UPTIME_KUMA_TOTP='......'  # if 2FA
 
 DRY_RUN=1 ./scripts/uptime-kuma-ensure-monitors.sh
 ./scripts/uptime-kuma-ensure-monitors.sh
+unset UPTIME_KUMA_PASSWORD UPTIME_KUMA_USERNAME
 ```
 
 Socket.IO (`login` / `add`) via `kubectl exec` into the Kuma pod. Skips existing
 names; attaches default / ntfy (`watchtower-alerts`) channels when present.
-Never commit credentials.
+Never print or commit credentials.
 
 ## Manual UI fallback
 

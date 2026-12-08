@@ -519,6 +519,7 @@ App             Namespace    Secret                   Keys
 traefik         kube-system  traefik-dashboard-auth   users
 vaultwarden     identity     vaultwarden              admin-token
 beszel          monitoring   beszel-agent             hub-public-key
+uptime-kuma     monitoring   uptime-kuma-admin        username, password
 paperless-ngx   docs         paperless-ngx            secret-key, admin-user,
                                                       admin-password
 registry        infra        registry-htpasswd        htpasswd
@@ -534,7 +535,7 @@ nextcloud       docs         nextcloud                postgres-password,
 Credentials that are NOT Kubernetes Secrets, because the app owns its own
 credential store and sets it up through a first-run wizard:
 
-  AdGuard Home admin, Pocket ID admin, Uptime Kuma admin,
+  AdGuard Home admin, Pocket ID admin,
   and every Vaultwarden user's master password.
 
 See docs/SECRETS.md for the order those need to happen in.

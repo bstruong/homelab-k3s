@@ -69,6 +69,7 @@ protection is that no workflow here ever writes a plaintext credential to disk.
 | Traefik | `kube-system` | `traefik-dashboard-auth` | `users` | no |
 | Vaultwarden | `identity` | `vaultwarden` | `admin-token` | no |
 | Beszel | `monitoring` | `beszel-agent` | `hub-public-key` | no |
+| Uptime Kuma | `monitoring` | `uptime-kuma-admin` | `username`, `password` | no |
 | Paperless-ngx | `docs` | `paperless-ngx` | `secret-key`, `admin-user`, `admin-password` | no |
 | Registry | `infra` | `registry-htpasswd` | `htpasswd` | no |
 | GitHub runner | `infra` | `github-runner-token` | `access-token` (durable PAT; use `seal-generic`) | no |
@@ -152,10 +153,23 @@ setup link is printed in the pod log:
 are bound to `APP_URL`: changing the hostname later invalidates every
 registered credential.
 
-**Uptime Kuma**: the first page load creates the admin account. Do it promptly;
-until then, anyone who can reach the host can claim it. Monitors live in the
-app SQLite PVC (not git). Circles / Carnelian HTTP monitors and the ensure
-script: [uptime-kuma-monitors.md](uptime-kuma-monitors.md).
+**Uptime Kuma**: the first page load still creates the admin account in the app
+SQLite PVC (not git). After that, agents use the Kubernetes Secret
+`monitoring/uptime-kuma-admin` (`username` / `password`) — sealed at
+`manifests/watchtower/uptime-kuma/sealed-secret-admin.yaml`. Never print or
+commit the plaintext. Load it for the ensure script:
+
+```sh
+export UPTIME_KUMA_USERNAME="$(kubectl -n monitoring get secret uptime-kuma-admin \
+  -o jsonpath='{.data.username}' | base64 -d)"
+export UPTIME_KUMA_PASSWORD="$(kubectl -n monitoring get secret uptime-kuma-admin \
+  -o jsonpath='{.data.password}' | base64 -d)"
+```
+
+To rotate: generate a new password, bcrypt-update the `user` row in the PVC
+SQLite (or Kuma’s `extra/reset-password.js`), rewrite the Secret / SealedSecret,
+and do not log the value. Circles / Carnelian monitors:
+[uptime-kuma-monitors.md](uptime-kuma-monitors.md).
 
 **Vaultwarden master passwords**: chosen per user in the web vault and never
 sent to the server. They cannot be provisioned, and there is no recovery.
