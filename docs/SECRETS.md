@@ -77,6 +77,16 @@ protection is that no workflow here ever writes a plaintext credential to disk.
 | Immich | `immich` | `immich` | `postgres-password` | yes |
 | Nextcloud | `docs` | `nextcloud` | `postgres-password`, `admin-user`, `admin-password` | yes |
 
+Campaign ntfy tokens are **not** in `SECRET_SPECS` / `secrets.sh list` (minted on
+the ntfy pod; create in-cluster only — never commit plaintext):
+
+| App | Namespace | Secret | Keys |
+| --- | --- | --- | --- |
+| Alpha campaigns | `alpha` | `alpha-ntfy` | `token` |
+| Friday campaigns | `friday` | `friday-ntfy` | `token` |
+
+See `manifests/watchtower/alpha/README.md` and `manifests/watchtower/friday/README.md`.
+
 ### Required vs optional
 
 Nothing aborts `deploy.sh` any more. Every key is marked optional (a `?` suffix
