@@ -120,6 +120,20 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: friday
+  labels:
+    homelab.watchtower/stack: watchtower
+    # Campaign runner Jobs (CPU client to JARVIS). GPU inference stays in jarvis.
+    # privileged PSA ceiling: bubblewrap needs Unconfined seccomp/AppArmor so
+    # isolation trials can create unprivileged user namespaces. Pods stay
+    # non-root with capabilities dropped; this is not a license to run privileged.
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: odysseus
   labels:
     homelab.watchtower/stack: watchtower

@@ -1,0 +1,10 @@
+# Durable Friday campaign runner pin (registry content digest preferred).
+# TODO: after first Watchtower build/push, replace :bootstrap with @sha256:<digest>
+# Keep in sync with cronjob-campaign.yaml image + FRIDAY_RUNNER_IMAGE(_DIGEST).
+# Rebuild: from friday,
+#   FRIDAY_RUNNER_IMAGE=registry.watchtower.local/friday-runner:bootstrap \
+#     ./docker/friday-runner/build-push.sh
+# then update this file and the CronJob, then ./deploy.sh friday.
+# Deploy is dry-run safe with this bootstrap tag; kick supplies
+# FRIDAY_RUNNER_IMAGE=@sha256:... after a real push for promotable Jobs.
+registry.watchtower.local/friday-runner:bootstrap
