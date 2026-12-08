@@ -22,10 +22,5 @@ if systemctl is-active --quiet sshd 2>/dev/null; then
 else
   run sudo systemctl enable --now sshd
 fi
-if [[ "${DRY_RUN}" == true ]]; then
-  systemctl is-active sshd || echo "sshd inactive (expected before enable)"
-else
-  systemctl is-active sshd
-  systemctl is-enabled sshd
-fi
+[[ "${DRY_RUN}" == true ]] || { systemctl is-active sshd; systemctl is-enabled sshd; }
 echo "=== Done ==="

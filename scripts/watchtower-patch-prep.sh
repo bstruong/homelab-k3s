@@ -119,4 +119,4 @@ systemctl --user list-timers backup-appdata.timer --no-pager || true
 echo "=== 9) Free-space summary ==="
 df -h / | tee /tmp/watchtower-patch-df-after.txt
 echo "Avail GiB≈$(df -BG --output=avail / | tail -1 | tr -dc '0-9') (aim ≥10)"
-echo "=== DONE (no reboot). Rollback: GRUB ${EXPECTED_KERNEL}|${FALLBACK_KERNEL}; dnf history undo ==="
+echo "=== DONE (no reboot). Rollback: GRUB ${EXPECTED_KERNEL}|${FALLBACK_KERNEL}; dnf history undo"
