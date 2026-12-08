@@ -1,12 +1,12 @@
-# Friday campaign runner (Watchtower)
+# FRIDAY campaign runner (Watchtower)
 
-Client-side **benchmark Job** for [Friday](https://github.com/bstruong/friday).
+Client-side **benchmark Job** for [FRIDAY](https://github.com/bstruong/friday).
 JARVIS owns GPU inference (`../jarvis/`). This namespace does **not** run
 llama-server. Chat/ops graded suites only (no Pi / Rails bake in the runner image).
 
 ## UX
 
-1. From workstation: `scripts/friday_watchtower_kick.sh` (Friday repo; submit-only).
+1. From workstation: `scripts/friday_watchtower_kick.sh` (FRIDAY repo; submit-only).
 2. Power down the laptop: the Job keeps running here (Lease + heartbeat + cleanup).
 3. Phone **ntfy** on topic `friday-campaigns` (no email).
 4. Later: review reports under `/mnt/appdata/friday/artifacts/` on Watchtower.
@@ -71,7 +71,7 @@ CronJob ships `registry.watchtower.local/friday-runner:bootstrap` (no digest yet
 so `./deploy.sh --dry-run` / apply of the template is safe before the first push.
 **Live Jobs need a digest pin** — kick supplies `FRIDAY_RUNNER_IMAGE=...@sha256:...`.
 
-Build/push from the Friday repo, then update the pin:
+Build/push from the FRIDAY repo, then update the pin:
 
 ```bash
 cd <checkout>/friday
