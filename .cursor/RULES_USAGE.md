@@ -1,27 +1,23 @@
 # Cursor rules — quick usage (homelab-k3s)
 
-Shrek-style AI code review for this repo’s k3s YAML + Bash stack.
+Shrek-style review for k3s YAML + Bash. **Free tooling only** (no paid LLM APIs / hosted AI review). Optional local LLM (Ollama) for personal Composer use only — not CI.
 
 ## Before review
 
-1. **Check diff size** (≤ 150 LOC insertions+deletions vs default branch):
+1. **Hard LOC gate** (≤ 150 vs default branch) — required for `APPROVED`:
 
    ```sh
    ./scripts/check-diff-size.sh
    ```
 
-2. **In Composer / Chat** — tag the diff, the review rule, and one-sentence PR intent:
+   CI fails oversized PRs unless labeled `large-change-approved`.
 
-   - `@git diff main..HEAD` (or `master..HEAD` if that is the default)
-   - `@code-review.mdc`
-   - One sentence: what cluster/app behavior this PR changes
+2. **Mechanical CI** (`.github/workflows/review.yml`): shellcheck, yamllint, kubeconform + greps (plaintext Secrets, non-local `:latest`, missing `limits`). Sticky: `<!-- homelab-shrek-review -->`.
 
-Example:
+3. **Cursor layer** — five checklists in `@code-review.mdc` on top of CI:
 
-> `@git diff main..HEAD` `@code-review.mdc` Intent: add NetworkPolicy for caster Postgres so only app pods reach 5432.
+   - `@git diff main..HEAD` · `@code-review.mdc` · one-sentence intent
 
 ## Notes
 
-- Clean → `APPROVED` + 1–2 bullets; else issue bullets only.
-- Rule: `.cursor/rules/code-review.mdc`
-- Prefer small PRs; oversized diffs fail step 1 until split.
+- Sticky `Verdict: APPROVED|FLAGGED` + 1–2 bullets. Rule: `.cursor/rules/code-review.mdc`.

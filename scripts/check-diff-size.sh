@@ -22,8 +22,9 @@ resolve_base() {
   exit 1
 }
 
-BASE="$(resolve_base)"
-shortstat="$(git diff "${BASE}" --shortstat || true)"
+BASE="${DIFF_BASE:-$(resolve_base)}"
+# Three-dot vs BASE...HEAD = merge-base churn (correct for PR branches).
+shortstat="$(git diff "${BASE}...HEAD" --shortstat || true)"
 
 insertions=0
 deletions=0

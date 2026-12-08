@@ -1,0 +1,75 @@
+name: Shrek Review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  shrek-review:
+    name: Diff gate + scan + sticky
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install free tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck yamllint
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          sudo mv kubeconform /usr/local/bin/
+      - name: Diff size + mechanical scan
+        id: gate
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          DIFF_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          diff_ok=true; scan_ok=true
+          diff_detail="diff ≤150 LOC"; scan_detail="mechanical scan clean"
+          if [[ ",${LABELS}," == *",large-change-approved,"* ]]; then
+            diff_detail="large-change-approved label present"
+          elif ! ./scripts/check-diff-size.sh; then
+            diff_ok=false
+            diff_detail="diff exceeds 150 LOC (split or add large-change-approved)"
+          fi
+          if ! ./scripts/shrek-scan.sh; then
+            scan_ok=false
+            scan_detail="mechanical scan flagged findings"
+          fi
+          echo "diff_ok=${diff_ok}" >> "$GITHUB_OUTPUT"
+          echo "scan_ok=${scan_ok}" >> "$GITHUB_OUTPUT"
+          echo "diff_detail=${diff_detail}" >> "$GITHUB_OUTPUT"
+          echo "scan_detail=${scan_detail}" >> "$GITHUB_OUTPUT"
+          [[ "${diff_ok}" == true && "${scan_ok}" == true ]]
+      - name: Upsert sticky Shrek comment
+        if: always() && github.event.pull_request != null
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          DIFF_OK: ${{ steps.gate.outputs.diff_ok }}
+          SCAN_OK: ${{ steps.gate.outputs.scan_ok }}
+          DIFF_DETAIL: ${{ steps.gate.outputs.diff_detail }}
+          SCAN_DETAIL: ${{ steps.gate.outputs.scan_detail }}
+        run: |
+          set -euo pipefail
+          MARKER='<!-- homelab-shrek-review -->'
+          if [[ "${DIFF_OK}" == "true" && "${SCAN_OK}" == "true" ]]; then
+            VERDICT=APPROVED
+            B1="- ${DIFF_DETAIL:-diff size OK}"; B2="- ${SCAN_DETAIL:-scan clean}"
+          else
+            VERDICT=FLAGGED
+            B1="- Diff gate: ${DIFF_DETAIL:-failed or unavailable}"
+            B2="- Scan: ${SCAN_DETAIL:-failed or unavailable}"
+          fi
+          BODY=$(printf '%s\n## Shrek Review\n\n**Verdict: %s**\n\n%s\n%s\n' "$MARKER" "$VERDICT" "$B1" "$B2")
+          id="$(gh api "repos/${REPO}/issues/${PR}/comments" --paginate \
+            --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n1 || true)"
+          if [[ -n "${id}" ]]; then
+            gh api -X PATCH "repos/${REPO}/issues/comments/${id}" -f body="$BODY"
+          else
+            gh api -X POST "repos/${REPO}/issues/${PR}/comments" -f body="$BODY"
+          fi
+          echo "Posted Verdict: ${VERDICT}"
