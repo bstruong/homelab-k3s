@@ -28,15 +28,15 @@
 # rejected by the iOS app even when the root is installed.
 #
 # Phone subscription (topic watchtower-alerts):
-#   Server: http://ntfy.watchtower.local
+#   Server: http://ntfy   (Tailscale MagicDNS short name; Tailscale ON)
 #   Topic:  watchtower-alerts
 #   Auth:   username/password for user `backup` or `kuma` (iOS has no Bearer
 #           field). Passwords live in Vaultwarden / were set via
 #           `ntfy user add` / `ntfy user change-pass` on the pod — not in git.
-#   Reachability: LAN DNS or Tailscale with a route/DNS to the node. Traefik
-#           on the host serves :80/:443 over the tailnet; there is no separate
-#           Tailscale MagicDNS Service for ntfy. Tailscale must be on when
-#           off-LAN so the phone can fetch message content after the APNs wake.
+#   Reachability: Service annotated for the Tailscale Kubernetes Operator
+#           (hostname ntfy, tag:k8s, ClusterIP, no Funnel). LAN Traefik host
+#           ntfy.watchtower.local remains for browsers; the phone must use the
+#           MagicDNS URL so it matches NTFY_BASE_URL.
 #
 # One deployment trap worth recording: the PV below uses
 # hostPath/DirectoryOrCreate, and the kubelet creates that directory as
@@ -114,9 +114,10 @@ spec:
           args: ["serve"]
           env:
             # Must exactly match the URL in the phone app (scheme + host, no
-            # trailing slash). http avoids Homelab-CA TLS failures on iOS.
+            # trailing slash). MagicDNS short name via Tailscale operator
+            # expose; http avoids Homelab-CA TLS failures on iOS.
             - name: NTFY_BASE_URL
-              value: http://ntfy.watchtower.local
+              value: http://ntfy
             # Free-tier iOS instant push: forward poll_request (id hash only)
             # to ntfy.sh → APNs. Content is still fetched from this server.
             - name: NTFY_UPSTREAM_BASE_URL
