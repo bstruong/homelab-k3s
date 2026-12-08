@@ -228,6 +228,9 @@ data:
     export HOMELAB_GIT_REF="${HOMELAB_REF}"
 
     export HOMELAB_K3S="${HOMELAB_DIR}"
+    # Image ENV sets FRIDAY_ROOT=/opt/friday (read-only). Point at the synced tree
+    # so RunManifest/results land on the PVC via the symlinks below.
+    export FRIDAY_ROOT="${FRIDAY_DIR}"
     export FRIDAY_LAB_ROOT="${LAB_DIR}"
     export FRIDAY_ARTIFACT_ROOT="${ARTIFACTS}"
     export FRIDAY_PROMOTE_LAB="${FRIDAY_PROMOTE_LAB:-0}"
