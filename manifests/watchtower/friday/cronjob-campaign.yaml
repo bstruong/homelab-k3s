@@ -54,12 +54,10 @@ spec:
             appArmorProfile:
               type: Unconfined
           containers:
-            # Bootstrap tag only — dry-run/deploy-safe until first build/push.
-            # Operator: from friday, FRIDAY_RUNNER_IMAGE=registry.watchtower.local/friday-runner:<tag> \
-            #   ./docker/friday-runner/build-push.sh then update runner-image.pin +
-            #   image / FRIDAY_RUNNER_IMAGE(_DIGEST) below together. Kick may override.
+            # Digest-pinned friday-runner. Rebuild/push then update runner-image.pin +
+            # image / FRIDAY_RUNNER_IMAGE(_DIGEST) together. Kick may override.
             - name: campaign
-              image: registry.watchtower.local/friday-runner:bootstrap
+              image: registry.watchtower.local/friday-runner@sha256:0f5c7e4857ed6baeaa620c893d4213db2c9b615bc34940177ab2520b1ab64793
               imagePullPolicy: IfNotPresent
               command: ["/bin/bash", "/entrypoint/entrypoint.sh"]
               env:
@@ -102,9 +100,9 @@ spec:
                 - name: HOMELAB_GIT_SHA
                   value: ""
                 - name: FRIDAY_RUNNER_IMAGE
-                  value: "registry.watchtower.local/friday-runner:bootstrap"
+                  value: "registry.watchtower.local/friday-runner@sha256:0f5c7e4857ed6baeaa620c893d4213db2c9b615bc34940177ab2520b1ab64793"
                 - name: FRIDAY_RUNNER_IMAGE_DIGEST
-                  value: ""
+                  value: "sha256:0f5c7e4857ed6baeaa620c893d4213db2c9b615bc34940177ab2520b1ab64793"
                 - name: FRIDAY_ALLOW_MOVING_REFS
                   value: "0"
                 - name: JARVIS_LEASE_HOLDER
