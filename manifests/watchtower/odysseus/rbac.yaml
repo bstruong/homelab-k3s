@@ -1,5 +1,7 @@
 # Allow Odysseus to scale JARVIS 0→1 for sleepy-warm interactive chat.
-# No GPU lease is taken; jarvis-idle-sleep still reclaims after idle.
+# Chat wake does not acquire a GPU lease; jarvis-idle-sleep still reclaims
+# after idle. Odysseus GETs lease/jarvis-gpu first and refuses to scale when
+# a campaign/eval holds it.
 # Odysseus Deployment must use serviceAccountName: odysseus and
 # automountServiceAccountToken: true, with JARVIS_WAKE_ENABLED=1.
 ---
@@ -26,6 +28,11 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
     resourceNames: ["jarvis"]
+    verbs: ["get"]
+  # Read-only: refuse wake when a campaign holds the exclusive GPU lease.
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    resourceNames: ["jarvis-gpu"]
     verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

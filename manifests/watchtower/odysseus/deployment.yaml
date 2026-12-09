@@ -133,13 +133,16 @@ spec:
               value: "0"
             - name: ODYSSEUS_MODEL_KEEPALIVE
               value: "0"
-            # Scale JARVIS 0→1 on chat when Service has no endpoints (no lease).
+            # Scale JARVIS 0→1 on chat when Service has no endpoints.
+            # Refuses wake if lease/jarvis-gpu is held (get-only; no acquire).
             - name: JARVIS_WAKE_ENABLED
               value: "1"
             - name: JARVIS_WAKE_NAMESPACE
               value: jarvis
             - name: JARVIS_WAKE_DEPLOYMENT
               value: jarvis
+            - name: JARVIS_WAKE_LEASE
+              value: jarvis-gpu
             - name: JARVIS_WAKE_TIMEOUT
               value: "180"
             - name: JARVIS_WAKE_HOST_SUBSTR
