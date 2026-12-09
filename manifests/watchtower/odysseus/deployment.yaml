@@ -97,7 +97,7 @@ spec:
         - name: odysseus
           # Built from odysseus `dev` @ 22a6ed3192ca (long-prep client timeout budget); pin is the
           # registry Docker-Content-Digest (not a local podman/docker RepoDigest).
-          image: registry.watchtower.local/odysseus@sha256:e8ee06af1db732c95692e20f876291e58ee76e5ff1ed1d2dfd8da2d46f267357
+          image: registry.watchtower.local/odysseus@sha256:7f66c9acc8e66748e4bf66a7b28375df40136625c460bdfa4e7be9f5e77960fd
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
