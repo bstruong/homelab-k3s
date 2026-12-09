@@ -1,0 +1,32 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: dojos-static-watchtower-http
+  namespace: dojo
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`watchtower`) && (PathPrefix(`/dsa-dojo`) || PathPrefix(`/interview-dojo`) || PathPrefix(`/vim-dojo`))
+      services:
+        - name: dojos-static
+          port: 8880
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: dojos-static-watchtower-https
+  namespace: dojo
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`watchtower`) && (PathPrefix(`/dsa-dojo`) || PathPrefix(`/interview-dojo`) || PathPrefix(`/vim-dojo`))
+      services:
+        - name: dojos-static
+          port: 8880
+  tls:
+    secretName: dojos-watchtower-tls
