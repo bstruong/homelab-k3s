@@ -20,7 +20,13 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: watchtower
-      automountServiceAccountToken: false
+      # Token needed for on-demand JARVIS scale (see rbac-jarvis-wake.yaml).
+      serviceAccountName: odysseus
+      automountServiceAccountToken: true
+      # Private registry pull auth (same pattern as caster/alpha). Node
+      # /etc/rancher/k3s/registries.yaml is a fallback; keep this explicit.
+      imagePullSecrets:
+        - name: registry-pull
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -89,7 +95,9 @@ spec:
               memory: 64Mi
       containers:
         - name: odysseus
-          image: ghcr.io/odysseus-dev/odysseus:1.0.3-dev.9712a54
+          # Built from odysseus `dev` @ 22a6ed3192ca (long-prep client timeout budget); pin is the
+          # registry Docker-Content-Digest (not a local podman/docker RepoDigest).
+          image: registry.watchtower.local/odysseus@sha256:e8ee06af1db732c95692e20f876291e58ee76e5ff1ed1d2dfd8da2d46f267357
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -125,6 +133,17 @@ spec:
               value: "0"
             - name: ODYSSEUS_MODEL_KEEPALIVE
               value: "0"
+            # Scale JARVIS 0→1 on chat when Service has no endpoints (no lease).
+            - name: JARVIS_WAKE_ENABLED
+              value: "1"
+            - name: JARVIS_WAKE_NAMESPACE
+              value: jarvis
+            - name: JARVIS_WAKE_DEPLOYMENT
+              value: jarvis
+            - name: JARVIS_WAKE_TIMEOUT
+              value: "180"
+            - name: JARVIS_WAKE_HOST_SUBSTR
+              value: jarvis
             - name: LLM_HOST
               value: jarvis.jarvis.svc.cluster.local:8080
             - name: SEARXNG_INSTANCE

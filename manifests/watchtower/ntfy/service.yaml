@@ -1,4 +1,8 @@
 ---
+# ClusterIP for in-cluster publishers (port 8080) and Tailscale MagicDNS
+# expose (port 80 → same target) so the phone can use http://ntfy with no
+# port suffix. Operator: MagicDNS only, no Funnel; userspace proxy (does not
+# claim host tailscale0). tag:k8s matches PROXY_TAGS / Circles·Carnelian.
 apiVersion: v1
 kind: Service
 metadata:
@@ -6,6 +10,10 @@ metadata:
   namespace: monitoring
   labels:
     app.kubernetes.io/name: ntfy
+  annotations:
+    tailscale.com/expose: "true"
+    tailscale.com/hostname: "ntfy"
+    tailscale.com/tags: "tag:k8s"
 spec:
   type: ClusterIP
   selector:
@@ -13,4 +21,7 @@ spec:
   ports:
     - name: http
       port: 8080
+      targetPort: http
+    - name: http-magicdns
+      port: 80
       targetPort: http

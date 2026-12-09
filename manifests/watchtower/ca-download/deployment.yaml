@@ -1,0 +1,74 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ca-download
+  namespace: infra
+  labels:
+    app.kubernetes.io/name: ca-download
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ca-download
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ca-download
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 65534
+      containers:
+        - name: static
+          image: python:3.12-alpine
+          args: ["python", "-m", "http.server", "8080", "--bind", "0.0.0.0", "--directory", "/srv"]
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: ca
+              mountPath: /srv
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+      volumes:
+        - name: ca
+          configMap:
+            name: watchtower-root-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ca-download
+  namespace: infra
+  labels:
+    app.kubernetes.io/name: ca-download
+spec:
+  selector:
+    app.kubernetes.io/name: ca-download
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

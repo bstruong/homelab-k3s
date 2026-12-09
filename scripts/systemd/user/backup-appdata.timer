@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly Watchtower off-host appdata backup
+Documentation=https://github.com/bstruong/homelab-k3s
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=15m
+
+[Install]
+WantedBy=timers.target

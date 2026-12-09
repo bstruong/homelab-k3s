@@ -1,0 +1,43 @@
+---
+# Durable Friday campaign artifacts + git worktrees on Watchtower NVMe.
+# Nominal 50Gi; appdata StorageClass does not enforce quota.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: friday-data
+  labels:
+    app.kubernetes.io/name: friday-runner
+spec:
+  capacity:
+    storage: 50Gi
+  accessModes: ["ReadWriteOnce"]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: appdata
+  hostPath:
+    path: /mnt/appdata/friday
+    type: DirectoryOrCreate
+  claimRef:
+    namespace: friday
+    name: friday-data
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: ["watchtower"]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: friday-data
+  namespace: friday
+  labels:
+    app.kubernetes.io/name: friday-runner
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: appdata
+  volumeName: friday-data
+  resources:
+    requests:
+      storage: 50Gi

@@ -1,0 +1,156 @@
+---
+# Suspended CronJob used only as a Job template:
+#   kubectl -n friday create job friday-campaign-$(date -u +%Y%m%dT%H%M%SZ) \
+#     --from=cronjob/friday-campaign
+#
+# Prefer Friday repo helper: scripts/friday_watchtower_kick.sh (submission-only;
+# cluster Job owns Lease/wake/heartbeat/release — see docs/alpha-jarvis-session-contract.md).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: friday-campaign
+  namespace: friday
+  labels:
+    app.kubernetes.io/name: friday-runner
+spec:
+  suspend: true
+  schedule: "0 0 1 1 *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      # Bound execution: default lease TTL is 480m (ops); leave headroom for EXIT cleanup.
+      activeDeadlineSeconds: 30600
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: friday-runner
+          annotations:
+            # Bubblewrap needs unprivileged user namespaces. RuntimeDefault
+            # seccomp/AppArmor profiles often block clone(CLONE_NEWUSER); Unconfined
+            # keeps isolation trials from being permanently infrastructure-invalid.
+            container.apparmor.security.beta.kubernetes.io/campaign: unconfined
+        spec:
+          serviceAccountName: friday-runner
+          restartPolicy: Never
+          # Allow time to flush artifacts + jarvis-session end (scale 0 + lease release).
+          terminationGracePeriodSeconds: 180
+          nodeSelector:
+            kubernetes.io/hostname: watchtower
+          # Pod-scoped pull auth (avoids depending on node registries.yaml alone).
+          imagePullSecrets:
+            - name: registry-pull
+          securityContext:
+            # Match host PVC owner (btruong uid/gid 1000). With capabilities
+            # dropped, root cannot bypass DAC on 0755 dirs owned by 1000.
+            fsGroup: 1000
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: Unconfined
+            appArmorProfile:
+              type: Unconfined
+          containers:
+            # Digest-pinned friday-runner. Rebuild/push then update runner-image.pin +
+            # image / FRIDAY_RUNNER_IMAGE(_DIGEST) together. Kick may override.
+            - name: campaign
+              image: registry.watchtower.local/friday-runner@sha256:0f5c7e4857ed6baeaa620c893d4213db2c9b615bc34940177ab2520b1ab64793
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/bash", "/entrypoint/entrypoint.sh"]
+              env:
+                - name: JOB_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/job-name']
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: FRIDAY_CAMPAIGN_FROM
+                  value: "ops"
+                - name: FRIDAY_PROMOTE_LAB
+                  value: "0"
+                - name: FRIDAY_NTFY
+                  value: "1"
+                - name: FRIDAY_NTFY_TOPIC
+                  value: "friday-campaigns"
+                - name: FRIDAY_NTFY_URL
+                  value: "http://ntfy.monitoring.svc.cluster.local:8080"
+                - name: FRIDAY_NTFY_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: friday-ntfy
+                      key: token
+                - name: OPENAI_BASE_URL
+                  value: "http://jarvis.jarvis.svc.cluster.local:8080/v1"
+                # Empty defaults — kick / operator must supply immutable SHAs.
+                - name: FRIDAY_GIT_REF
+                  value: ""
+                - name: FRIDAY_LAB_GIT_REF
+                  value: ""
+                - name: HOMELAB_GIT_REF
+                  value: ""
+                - name: FRIDAY_GIT_SHA
+                  value: ""
+                - name: FRIDAY_LAB_GIT_SHA
+                  value: ""
+                - name: HOMELAB_GIT_SHA
+                  value: ""
+                - name: FRIDAY_RUNNER_IMAGE
+                  value: "registry.watchtower.local/friday-runner@sha256:0f5c7e4857ed6baeaa620c893d4213db2c9b615bc34940177ab2520b1ab64793"
+                - name: FRIDAY_RUNNER_IMAGE_DIGEST
+                  value: "sha256:0f5c7e4857ed6baeaa620c893d4213db2c9b615bc34940177ab2520b1ab64793"
+                - name: FRIDAY_ALLOW_MOVING_REFS
+                  value: "0"
+                - name: JARVIS_LEASE_HOLDER
+                  value: "friday-campaign"
+                - name: JARVIS_LEASE_MINUTES
+                  value: "480"
+                # Entrypoint owns scale-down via jarvis-session end.
+                - name: FRIDAY_JARVIS_DOWN_AFTER
+                  value: "0"
+                - name: JARVIS_SESSION_HEARTBEAT_SECONDS
+                  value: "60"
+                # KUBERNETES_SERVICE_HOST / PORT / PORT_HTTPS are not committed
+                # here (would bake a node IP into public git). deploy.sh friday
+                # discovers endpoints kubernetes and patches them onto this CronJob.
+                # Kick may still override via FRIDAY_JOB_KUBERNETES_SERVICE_HOST
+                # / FRIDAY_JOB_KUBERNETES_SERVICE_PORT on the Job.
+                - name: JARVIS_LEASE_DUAL_READ
+                  value: "1"
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: entrypoint
+                  mountPath: /entrypoint
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: "500m"
+                  memory: 2Gi
+                limits:
+                  cpu: "6"
+                  memory: 12Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                seccompProfile:
+                  type: Unconfined
+                appArmorProfile:
+                  type: Unconfined
+                # Bubblewrap creates unprivileged user namespaces.
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: friday-data
+            - name: entrypoint
+              configMap:
+                name: friday-runner-entrypoint
+                defaultMode: 0755

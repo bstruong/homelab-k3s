@@ -29,7 +29,7 @@ ONLY_APP=""
 # The app namespaces. Traefik also lives in kube-system, but it is k3s's own
 # bundled install rather than something this repo deploys, so it is never waited
 # on here. This repo now owns no kube-system workloads at all.
-NAMESPACES=(adguard identity monitoring docs home infra caster immich jarvis alpha odysseus)
+NAMESPACES=(adguard identity monitoring docs home infra caster immich jarvis alpha friday odysseus)
 
 # app|namespace|secret|required keys (a trailing ? marks an optional key,
 # which must exist but may be empty)
@@ -146,11 +146,12 @@ check_appdata() {
   info "If pre-seeding empty directories on ${NODE}:"
   cat <<EOF
 
-  sudo mkdir -p ${APPDATA_ROOT}/{adguard-home,vaultwarden,pocket-id,paperless-ngx,beszel,ntfy,uptime-kuma,registry,odysseus,odysseus-chroma,alpha}
+  sudo mkdir -p ${APPDATA_ROOT}/{adguard-home,vaultwarden,pocket-id,paperless-ngx,beszel,ntfy,uptime-kuma,registry,odysseus,odysseus-chroma,alpha,friday}
   sudo mkdir -p ${APPDATA_ROOT}/caster/postgres
   sudo mkdir -p ${APPDATA_ROOT}/immich/{postgres,library}
   sudo mkdir -p ${APPDATA_ROOT}/nextcloud/{html,postgres}
   sudo mkdir -p ${APPDATA_ROOT}/alpha/{artifacts,src}
+  sudo mkdir -p ${APPDATA_ROOT}/friday/{artifacts,src}
 
 EOF
 }
@@ -345,11 +346,12 @@ apply_lease_create_if_absent() {
 
 # Discover the kube-apiserver endpoint from the kubernetes Endpoints object (node
 # address + port), not Service ClusterIP — ClusterIP to 10.43.0.1:443 has been
-# intermittently connection-refused from alpha pods on this single-node k3s.
+# intermittently connection-refused from campaign pods on this single-node k3s.
 # Writes into the live CronJob template only; never commits a LAN IP to git.
-# Operators may still override per-Job via ALPHA_JOB_KUBERNETES_SERVICE_HOST /
-# ALPHA_JOB_KUBERNETES_SERVICE_PORT on the Alpha kick script.
-configure_alpha_apiserver_env() {
+# Operators may still override per-Job via *_JOB_KUBERNETES_SERVICE_HOST /
+# *_JOB_KUBERNETES_SERVICE_PORT on the kick script.
+configure_campaign_apiserver_env() {
+  local ns="$1" cronjob="$2" kick_prefix="$3"
   local host port
   host="$(kubectl -n default get endpoints kubernetes \
     -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null || true)"
@@ -358,22 +360,30 @@ configure_alpha_apiserver_env() {
 
   if [[ -z "${host}" || -z "${port}" ]]; then
     warn "could not discover endpoints kubernetes — CronJob keeps default in-cluster API env"
-    warn "kick may still set ALPHA_JOB_KUBERNETES_SERVICE_HOST / PORT overrides"
+    warn "kick may still set ${kick_prefix}_JOB_KUBERNETES_SERVICE_HOST / PORT overrides"
     return 0
   fi
 
   if [[ "${DRY_RUN}" == true ]]; then
-    info "would patch cronjob/alpha-campaign API env host=<discovered> port=${port} (IP omitted from dry-run log)"
+    info "would patch cronjob/${cronjob} API env host=<discovered> port=${port} (IP omitted from dry-run log)"
     return 0
   fi
 
-  info "Patching cronjob/alpha-campaign with discovered kube-apiserver endpoint (port ${port})"
-  kubectl -n alpha set env cronjob/alpha-campaign \
+  info "Patching cronjob/${cronjob} with discovered kube-apiserver endpoint (port ${port})"
+  kubectl -n "${ns}" set env "cronjob/${cronjob}" \
     "KUBERNETES_SERVICE_HOST=${host}" \
     "KUBERNETES_SERVICE_PORT=${port}" \
     "KUBERNETES_SERVICE_PORT_HTTPS=${port}" \
     >/dev/null
-  ok "alpha CronJob template uses discovered apiserver endpoint"
+  ok "${ns} CronJob template uses discovered apiserver endpoint"
+}
+
+configure_alpha_apiserver_env() {
+  configure_campaign_apiserver_env alpha alpha-campaign ALPHA
+}
+
+configure_friday_apiserver_env() {
+  configure_campaign_apiserver_env friday friday-campaign FRIDAY
 }
 
 apply_common() {
@@ -428,6 +438,9 @@ apply_apps() {
 
     if [[ "${app}" == "alpha" ]]; then
       configure_alpha_apiserver_env
+    fi
+    if [[ "${app}" == "friday" ]]; then
+      configure_friday_apiserver_env
     fi
   done
 }

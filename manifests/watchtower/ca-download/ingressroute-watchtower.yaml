@@ -1,0 +1,15 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: ca-download-watchtower-http
+  namespace: infra
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`watchtower`) && Path(`/ca.crt`)
+      services:
+        - name: ca-download
+          port: 80

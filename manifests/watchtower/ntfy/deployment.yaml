@@ -13,11 +13,30 @@
 #
 # Access control: auth-default-access=deny-all means an anonymous request can
 # neither read nor write any topic. Publishing and subscribing both require a
-# token, which is created in-pod against the auth database on the PVC:
+# token (or username/password), which is created in-pod against the auth
+# database on the PVC:
 #
 #   kubectl exec -n monitoring deploy/ntfy -- ntfy user add --role=user kuma
 #   kubectl exec -n monitoring deploy/ntfy -- ntfy access kuma watchtower-alerts rw
 #   kubectl exec -n monitoring deploy/ntfy -- ntfy token add kuma
+#
+# iOS push (free): NTFY_UPSTREAM_BASE_URL=https://ntfy.sh makes this server
+# send only a poll_request (message id hash, no content) to ntfy.sh → APNs.
+# Without it, iOS delivery can lag hours or never surface while the phone
+# sleeps. NTFY_BASE_URL must exactly match the URL configured in the phone
+# app. Prefer http:// (not https://): the private Homelab CA is often
+# rejected by the iOS app even when the root is installed.
+#
+# Phone subscription (topic watchtower-alerts):
+#   Server: http://ntfy   (Tailscale MagicDNS short name; Tailscale ON)
+#   Topic:  watchtower-alerts
+#   Auth:   username/password for user `backup` or `kuma` (iOS has no Bearer
+#           field). Passwords live in Vaultwarden / were set via
+#           `ntfy user add` / `ntfy user change-pass` on the pod — not in git.
+#   Reachability: Service annotated for the Tailscale Kubernetes Operator
+#           (hostname ntfy, tag:k8s, ClusterIP, no Funnel). LAN Traefik host
+#           ntfy.watchtower.local remains for browsers; the phone must use the
+#           MagicDNS URL so it matches NTFY_BASE_URL.
 #
 # One deployment trap worth recording: the PV below uses
 # hostPath/DirectoryOrCreate, and the kubelet creates that directory as
@@ -29,10 +48,10 @@
 # /mnt/appdata/ntfy (and its attachments/ subdirectory) as 1000:1000, matching
 # what deploy.sh asks for across /mnt/appdata generally.
 #
-# The token is NOT stored in this repo — the repo is public, and the token is
+# Tokens are NOT stored in this repo — the repo is public, and tokens are
 # generated after deploy rather than seeded before it, so there is nothing for a
-# SealedSecret to carry. It lives in the PVC's auth.db and in Uptime Kuma's own
-# notification config. Keep a copy in Vaultwarden.
+# SealedSecret to carry. They live in the PVC's auth.db and in publisher
+# configs (Uptime Kuma, Carnelian). Keep a copy in Vaultwarden.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -94,17 +113,25 @@ spec:
           image: binwiederhier/ntfy:v2.11.0
           args: ["serve"]
           env:
-            # Must match the public URL, or the web UI generates subscribe
-            # links pointing at the wrong host and iOS/Android clients reject
-            # the topic.
+            # Must exactly match the URL in the phone app (scheme + host, no
+            # trailing slash). MagicDNS short name via Tailscale operator
+            # expose; http avoids Homelab-CA TLS failures on iOS.
             - name: NTFY_BASE_URL
-              value: https://ntfy.watchtower.local
+              value: http://ntfy
+            # Free-tier iOS instant push: forward poll_request (id hash only)
+            # to ntfy.sh → APNs. Content is still fetched from this server.
+            - name: NTFY_UPSTREAM_BASE_URL
+              value: https://ntfy.sh
             # Unprivileged port: the container runs as uid 1000 and cannot bind
             # ntfy's default :80.
             - name: NTFY_LISTEN_HTTP
               value: ":8080"
             - name: NTFY_CACHE_FILE
               value: /var/lib/ntfy/cache.db
+            # Keep recent alerts long enough for a phone that was offline
+            # overnight to catch up via since= / app refresh (default is 12h).
+            - name: NTFY_CACHE_DURATION
+              value: "72h"
             - name: NTFY_AUTH_FILE
               value: /var/lib/ntfy/auth.db
             # Token-based access: deny anonymous read AND write everywhere.

@@ -10,6 +10,10 @@ Expert, terse infrastructure reviewer. No praise. No PR restatement. No filler.
 
 **Stack:** declarative k3s YAML (`manifests/watchtower/<app>/`), Bash (`scripts/`, `deploy.sh`), Traefik `IngressRoute`, sealed-secrets, hostPath PVs. In-cluster DBs: PostgreSQL, Redis, SQLite — not app source.
 
+**Hard gate (required for APPROVED):** Diff ≤ 150 LOC (`./scripts/check-diff-size.sh`). Override only via PR label `large-change-approved`. CI: `.github/workflows/review.yml` (free tools only — no paid LLM APIs). Sticky marker `<!-- homelab-shrek-review -->`.
+
+**Layers:** CI mechanical scan first; these five checklists are the manual / Cursor Composer layer on top.
+
 **Verdict**
 - Issues → severity, path, fix only (group by checklist if useful).
 - Clean → exactly:
@@ -44,7 +48,6 @@ APPROVED
 - StatefulSet/Recreate + hostPath: retention and data paths sane for single-node.
 - Postgres/Redis: Secret refs (not literals); init ConfigMaps idempotent; DNS names match app env.
 - Bash: quoting, exit codes, idempotency; no silent `|| true` hiding deploy/security failures.
-- Prefer ≤ ~150 LOC churn (`./scripts/check-diff-size.sh`).
 
 ## 4. Safety & Risk
 
@@ -64,4 +67,4 @@ APPROVED
 - Ingress: HTTPS/auth middlewares consistent with siblings; certs via existing patterns.
 - Keep apps self-contained; shared only under `manifests/common/` or documented infra paths.
 
-Review the diff against these five checklists. Emit findings or `APPROVED` only.
+Review the diff against the hard LOC gate, then these five checklists. Emit findings or `APPROVED` only.
