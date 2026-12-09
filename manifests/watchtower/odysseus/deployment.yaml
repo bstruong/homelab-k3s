@@ -93,9 +93,9 @@ spec:
               memory: 64Mi
       containers:
         - name: odysseus
-          # Built from odysseus `dev` @ c884cde454f8 (stale-local prep claim + shard5 hang fix); pin is the
+          # Built from odysseus `dev` @ 22a6ed3192ca (long-prep client timeout budget); pin is the
           # registry Docker-Content-Digest (not a local podman/docker RepoDigest).
-          image: registry.watchtower.local/odysseus@sha256:8d149cf61688b0e18fda2230844e19bdd1e6f6583a2210bf170b2ac0b6f54d68
+          image: registry.watchtower.local/odysseus@sha256:0a68b7c5222a4d995567335274461f588ce4d964f3abd4a0c28424c1d23b7ee8
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
