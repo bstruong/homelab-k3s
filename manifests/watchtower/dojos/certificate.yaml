@@ -9,6 +9,7 @@ spec:
   duration: 2160h
   renewBefore: 360h
   dnsNames:
+    - dsa-dojo.watchtower.home.arpa
     - dsa-dojo.watchtower.local
   issuerRef:
     kind: ClusterIssuer
@@ -24,6 +25,7 @@ spec:
   duration: 2160h
   renewBefore: 360h
   dnsNames:
+    - interview-dojo.watchtower.home.arpa
     - interview-dojo.watchtower.local
   issuerRef:
     kind: ClusterIssuer
@@ -39,6 +41,7 @@ spec:
   duration: 2160h
   renewBefore: 360h
   dnsNames:
+    - python-dojo.watchtower.home.arpa
     - python-dojo.watchtower.local
   issuerRef:
     kind: ClusterIssuer
@@ -54,6 +57,7 @@ spec:
   duration: 2160h
   renewBefore: 360h
   dnsNames:
+    - ruby-dojo.watchtower.home.arpa
     - ruby-dojo.watchtower.local
   issuerRef:
     kind: ClusterIssuer
@@ -69,6 +73,7 @@ spec:
   duration: 2160h
   renewBefore: 360h
   dnsNames:
+    - vim-dojo.watchtower.home.arpa
     - vim-dojo.watchtower.local
   issuerRef:
     kind: ClusterIssuer
