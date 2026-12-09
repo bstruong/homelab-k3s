@@ -109,11 +109,10 @@ data:
     fit-target = 1024
 
     ; Qwen 4 35B MoE — std KV (no turbo*). Mirrors alpha [qwen4-stdkv].
-    ; Host file lives on Watchtower /mnt/models; in-pod path is /models/...
-    ; Place the chosen Q4_K_M GGUF (or symlink) at this filename before wake.
-    ; load-mode=mmap overrides [*] mlock so the Engram/PLE table can page from NVMe.
+    ; unsloth UD-Q4_K_M (~35.2 GB, 2 shards) on Watchtower /mnt/models/UD-Q4_K_M/.
+    ; load-mode=mmap overrides [*] mlock so Engram/PLE pages from NVMe under cpu-moe.
     [qwen4-stdkv]
-    model = /models/Qwen4-35B-A3B-Q4_K_M.gguf
+    model = /models/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
     alias = qwen4-stdkv,qwen4
     ctx-size = 131072
     parallel = 1
