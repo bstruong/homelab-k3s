@@ -1,7 +1,7 @@
 # GitHub Actions runner (Watchtower / Option 1)
 
 k3s `Deployment` of [`myoung34/github-runner:ubuntu-noble`](https://github.com/myoung34/docker-github-actions-runner)
-in namespace **`github-runners`** (PSA baseline). Private `bstruong/sapphire` canary
+in namespace **`github-runners`** (PSA privileged for hostPath; no DinD). `bstruong/sapphire` canary
 `github-runner-sapphire-ci`, labels `self-hosted,watchtower,watchtower-ci,x64,zen5`.
 **No privileged DinD** / no docker.sock. `infra` PSA → baseline.
 
