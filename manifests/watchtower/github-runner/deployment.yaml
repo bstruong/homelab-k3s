@@ -1,45 +1,41 @@
 ---
-# GitHub Actions self-hosted runner for Sapphire (and later private repos).
+# GitHub Actions self-hosted runner for Sapphire (private repos only).
 #
-# Security exceptions (AGENTS.md / README exception table):
-#   - runAsNonRoot: false / privileged: true / START_DOCKER_SERVICE
-#     Actions *service containers* (Sapphire mutation Postgres) require a
-#     working Docker engine inside the runner. Watchtower is k3s/containerd
-#     with no host docker.sock, so dockerd runs in-process via
-#     START_DOCKER_SERVICE=true. That needs a privileged container.
-#   - infra namespace PSA enforce=privileged (see manifests/common/namespaces.yaml)
-#     baseline would reject this pod.
-#   - Private repos only. Never attach this runner to a public repository.
+# Namespace github-runners / PSA baseline — no privileged DinD, no docker.sock.
+# Postgres: in-cluster ci-postgres (follow-up) or host sapphire-mutation-pg.
+# Image builds only via kaniko / rootless BuildKit → registry.watchtower.local.
 #
-# Secret (owner must seal — never invent tokens):
-#   github-runner-token / key `access-token`  →  ACCESS_TOKEN (durable PAT)
-# Short-lived registration tokens (RUNNER_TOKEN / key `token`) die under
-# EPHEMERAL=1; see README.md.
+# Exceptions: runAsNonRoot false (myoung34 image defaults to root); not privileged.
+# Secret: github-runner-token / access-token → ACCESS_TOKEN (fine-grained PAT).
+# Phase 1: sapphire CI canary. Review twin + circles/carnelian stubs → follow-up.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: github-runner-sapphire
-  namespace: infra
+  name: github-runner-sapphire-ci
+  namespace: github-runners
   labels:
-    app.kubernetes.io/name: github-runner-sapphire
+    app.kubernetes.io/name: github-runner-sapphire-ci
+    app.kubernetes.io/part-of: github-runner
+    homelab.watchtower/runner-role: ci
 spec:
   replicas: 1
   strategy:
-    # Single hostPath work + cache dirs — never two pods at once.
+    # Single hostPath work dir — never two pods at once.
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: github-runner-sapphire
+      app.kubernetes.io/name: github-runner-sapphire-ci
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: github-runner-sapphire
+        app.kubernetes.io/name: github-runner-sapphire-ci
+        app.kubernetes.io/part-of: github-runner
+        homelab.watchtower/runner-role: ci
     spec:
       nodeSelector:
         kubernetes.io/hostname: watchtower
       automountServiceAccountToken: false
-      # No dedicated ServiceAccount/RBAC: the runner talks only to GitHub
-      # over outbound HTTPS. It must not hold a cluster identity.
+      # No ServiceAccount/RBAC: outbound HTTPS to GitHub only.
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -78,26 +74,19 @@ spec:
               value: "https://github.com/bstruong/sapphire"
             - name: RUNNER_SCOPE
               value: "repo"
-            # Durable PAT (classic repo scope, or fine-grained with runner admin).
-            # Upstream uses ACCESS_TOKEN to mint a fresh registration token on
-            # every EPHEMERAL start. Do not invent a placeholder value.
+            # Durable PAT. Upstream mints a registration token on each EPHEMERAL start.
             - name: ACCESS_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: github-runner-token
                   key: access-token
             - name: RUNNER_NAME
-              value: "watchtower-9700x-01"
-            # Upstream image env is LABELS (not RUNNER_LABELS).
+              value: "watchtower-sapphire-ci"
             - name: LABELS
-              value: "self-hosted,watchtower,x64,zen5"
+              value: "self-hosted,watchtower,watchtower-ci,x64,zen5"
             - name: EPHEMERAL
               value: "1"
             - name: DISABLE_AUTO_UPDATE
-              value: "true"
-            # Starts dockerd inside the container so Actions service containers
-            # (Postgres for sapphire mutation) work. Requires privileged.
-            - name: START_DOCKER_SERVICE
               value: "true"
             - name: RUNNER_WORKDIR
               value: /_work
@@ -107,16 +96,15 @@ spec:
               value: /cache/xdg
             - name: NPM_CONFIG_CACHE
               value: /cache/npm
-            # Circuit breaker: mutation uses host Postgres (not Actions services).
-            # Pods reach the node-published :54329 via this IP (see README).
+            # Host Postgres fallback (sapphire-mutation-pg :54329).
             - name: WATCHTOWER_HOST_IP
               valueFrom:
                 fieldRef:
                   fieldPath: status.hostIP
           securityContext:
-            privileged: true
-            allowPrivilegeEscalation: true
-            # myoung34 defaults to root; dockerd via START_DOCKER_SERVICE needs it.
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
             runAsNonRoot: false
           volumeMounts:
             - name: runner-cache
@@ -128,7 +116,7 @@ spec:
               cpu: "500m"
               memory: "1Gi"
             limits:
-              # Bursts up to 12 Zen 5 threads; leaves headroom for JARVIS sleepy-warm.
+              # Bursts leave headroom for JARVIS sleepy-warm.
               cpu: "12000m"
               memory: "12Gi"
       volumes:
@@ -138,5 +126,5 @@ spec:
             type: DirectoryOrCreate
         - name: runner-work
           hostPath:
-            path: /mnt/appdata/ci-runner-work
+            path: /mnt/appdata/ci-runner-work/sapphire-ci
             type: DirectoryOrCreate

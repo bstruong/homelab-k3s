@@ -1,8 +1,9 @@
 # GitHub Actions runner (Watchtower / Option 1)
 
 k3s `Deployment` of [`myoung34/github-runner:ubuntu-noble`](https://github.com/myoung34/docker-github-actions-runner)
-registered to **private** repo `bstruong/sapphire`, labels
-`self-hosted,watchtower,x64,zen5`.
+in namespace **`github-runners`** (PSA baseline). Private `bstruong/sapphire` canary
+`github-runner-sapphire-ci`, labels `self-hosted,watchtower,watchtower-ci,x64,zen5`.
+**No privileged DinD** / no docker.sock. `infra` PSA → baseline.
 
 No `ServiceAccount` / RBAC: outbound HTTPS to GitHub only; `automountServiceAccountToken: false`.
 
@@ -43,14 +44,15 @@ leave interactive OAuth sealed long-term.
 # sealed-secrets controller running (or SEALED_SECRETS_CERT pointing at the
 # public cert).
 
-./scripts/secrets.sh seal-generic github-runner-token infra \
-  access-token="<GITHUB_PAT_WITH_REPO_SCOPE>" \
+./scripts/secrets.sh seal-generic github-runner-token github-runners \
+  access-token="<FINE_GRAINED_PAT_ALL_PRIVATE_CI_REPOS>" \
   > manifests/watchtower/github-runner/sealedsecret.yaml
 
 git add manifests/watchtower/github-runner/sealedsecret.yaml
-git commit -m "chore(github-runner): seal durable ACCESS_TOKEN PAT"
-./deploy.sh github-runner
-kubectl -n infra rollout restart deploy/github-runner-sapphire
+git commit -m "chore(github-runner): reseal PAT for github-runners ns"
+./deploy.sh --dry-run github-runner && ./deploy.sh github-runner
+kubectl -n github-runners get pods -l app.kubernetes.io/part-of=github-runner
+kubectl -n infra delete deploy github-runner-sapphire --ignore-not-found
 ```
 
 ### Emergency only: registration token
@@ -64,7 +66,7 @@ CrashLoop under `EPHEMERAL=1` after the next job.
 ```bash
 REG=$(gh api -X POST repos/bstruong/sapphire/actions/runners/registration-token --jq .token)
 # Only if deployment.yaml still uses RUNNER_TOKEN / key token:
-./scripts/secrets.sh seal-generic github-runner-token infra \
+./scripts/secrets.sh seal-generic github-runner-token github-runners \
   token="$REG" \
   > manifests/watchtower/github-runner/sealedsecret.yaml
 ```
@@ -76,7 +78,7 @@ SealedSecret) and re-apply.
 
 ```bash
 # Host dirs (deploy.sh usually prints these if missing)
-ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-work'
+ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-work/sapphire-ci'
 
 # Dry-run first
 ./deploy.sh --dry-run github-runner
@@ -86,8 +88,8 @@ ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-
 
 # Confirm the runner appears Idle under
 # https://github.com/bstruong/sapphire/settings/actions/runners
-kubectl -n infra get pods -l app.kubernetes.io/name=github-runner-sapphire -o wide
-kubectl -n infra logs -l app.kubernetes.io/name=github-runner-sapphire --tail=100
+kubectl -n github-runners get pods -l app.kubernetes.io/name=github-runner-sapphire-ci -o wide
+kubectl -n github-runners logs -l app.kubernetes.io/name=github-runner-sapphire-ci --tail=100
 ```
 
 ## Postgres Actions service containers (DinD spike)
@@ -148,10 +150,18 @@ No registration token was sealed and no pod was scheduled on Watchtower.
 Treat the DinD path as **designed + documented**; confirm with a
 `workflow_dispatch` mutation after the owner seals and applies.
 
+## Posture / rollback / billing (2026-12-11)
+
+No DinD. Prefer host `sapphire-mutation-pg` or upcoming `ci-postgres`.
+Follow-ups: review runner, NetworkPolicy, stubs, `ci-postgres`.
+Rollback: `CI_RUNS_ON=["ubuntu-latest"]` when Watchtower is down
+(`runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["self-hosted","watchtower"]') }}`).
+Self-hosted free today; Dec 2025 `$0.002/min` charge postponed — watch changelog.
+Spending limit `$0`. Woodpecker shelved.
+
 ## Security
 
 - Private repository only (`bstruong/sapphire`).
 - Outbound HTTPS (443) only; no inbound ports.
-- Privileged + root is a documented exception for DinD: do not reuse this
-  pattern for ordinary apps.
+- Root runner image under baseline PSA; **not** privileged (DinD section below is historical).
 - JARVIS keeps the GPU; this runner is CPU/RAM only (limits leave headroom).
