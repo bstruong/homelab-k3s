@@ -105,6 +105,8 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+              # Root image still needs these after drop ALL to write /actions-runner.
+              add: ["DAC_OVERRIDE", "CHOWN", "FOWNER"]
             runAsNonRoot: false
           volumeMounts:
             - name: runner-cache
@@ -211,6 +213,8 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+              # Root image still needs these after drop ALL to write /actions-runner.
+              add: ["DAC_OVERRIDE", "CHOWN", "FOWNER"]
             runAsNonRoot: false
           volumeMounts:
             - {name: runner-cache, mountPath: /cache}
