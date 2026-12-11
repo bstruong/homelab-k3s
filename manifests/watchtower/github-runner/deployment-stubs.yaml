@@ -1,0 +1,129 @@
+# replicas:0 stubs — clone sapphire Deployments at Phase 3 cutover.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github-runner-circles-ci
+  namespace: github-runners
+  labels:
+    app.kubernetes.io/name: github-runner-circles-ci
+    app.kubernetes.io/part-of: github-runner
+    homelab.watchtower/runner-role: ci
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: github-runner-circles-ci
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: github-runner-circles-ci
+        app.kubernetes.io/part-of: github-runner
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: runner
+          image: myoung34/github-runner:ubuntu-noble
+          env:
+            - {name: REPO_URL, value: "https://github.com/bstruong/circles"}
+            - {name: RUNNER_NAME, value: "watchtower-circles-ci"}
+            - {name: LABELS, value: "self-hosted,watchtower,watchtower-ci,x64,zen5"}
+          resources:
+            requests: {cpu: "100m", memory: "256Mi"}
+            limits: {cpu: "4000m", memory: "4Gi"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github-runner-circles-review
+  namespace: github-runners
+  labels:
+    app.kubernetes.io/name: github-runner-circles-review
+    app.kubernetes.io/part-of: github-runner
+    homelab.watchtower/runner-role: review
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: github-runner-circles-review
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: github-runner-circles-review
+        app.kubernetes.io/part-of: github-runner
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: runner
+          image: myoung34/github-runner:ubuntu-noble
+          env:
+            - {name: REPO_URL, value: "https://github.com/bstruong/circles"}
+            - {name: RUNNER_NAME, value: "watchtower-circles-review"}
+            - {name: LABELS, value: "self-hosted,watchtower,watchtower-review,x64,zen5"}
+          resources:
+            requests: {cpu: "100m", memory: "256Mi"}
+            limits: {cpu: "4000m", memory: "4Gi"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github-runner-carnelian-ci
+  namespace: github-runners
+  labels:
+    app.kubernetes.io/name: github-runner-carnelian-ci
+    app.kubernetes.io/part-of: github-runner
+    homelab.watchtower/runner-role: ci
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: github-runner-carnelian-ci
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: github-runner-carnelian-ci
+        app.kubernetes.io/part-of: github-runner
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: runner
+          image: myoung34/github-runner:ubuntu-noble
+          env:
+            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian"}
+            - {name: RUNNER_NAME, value: "watchtower-carnelian-ci"}
+            - {name: LABELS, value: "self-hosted,watchtower,watchtower-ci,x64,zen5"}
+          resources:
+            requests: {cpu: "100m", memory: "256Mi"}
+            limits: {cpu: "4000m", memory: "4Gi"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github-runner-carnelian-review
+  namespace: github-runners
+  labels:
+    app.kubernetes.io/name: github-runner-carnelian-review
+    app.kubernetes.io/part-of: github-runner
+    homelab.watchtower/runner-role: review
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: github-runner-carnelian-review
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: github-runner-carnelian-review
+        app.kubernetes.io/part-of: github-runner
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: runner
+          image: myoung34/github-runner:ubuntu-noble
+          env:
+            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian"}
+            - {name: RUNNER_NAME, value: "watchtower-carnelian-review"}
+            - {name: LABELS, value: "self-hosted,watchtower,watchtower-review,x64,zen5"}
+          resources:
+            requests: {cpu: "100m", memory: "256Mi"}
+            limits: {cpu: "4000m", memory: "4Gi"}
