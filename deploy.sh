@@ -29,7 +29,7 @@ ONLY_APP=""
 # The app namespaces. Traefik also lives in kube-system, but it is k3s's own
 # bundled install rather than something this repo deploys, so it is never waited
 # on here. This repo now owns no kube-system workloads at all.
-NAMESPACES=(adguard identity monitoring docs home infra caster immich jarvis alpha friday odysseus)
+NAMESPACES=(adguard identity monitoring docs home infra github-runners caster immich jarvis alpha friday odysseus)
 
 # app|namespace|secret|required keys (a trailing ? marks an optional key,
 # which must exist but may be empty)
@@ -50,7 +50,7 @@ SECRET_SPECS=(
   "beszel|monitoring|beszel-agent|hub-public-key?"
   "paperless-ngx|docs|paperless-ngx|secret-key?,admin-user?,admin-password?"
   "registry|infra|registry-htpasswd|htpasswd?"
-  "github-runner|infra|github-runner-token|access-token?"
+  "github-runner|github-runners|github-runner-token|access-token?"
   "caster|caster|caster|postgres-password,secret-key-base"
   "immich|immich|immich|postgres-password"
   "odysseus|odysseus|odysseus|admin-password"
@@ -146,7 +146,8 @@ check_appdata() {
   info "If pre-seeding empty directories on ${NODE}:"
   cat <<EOF
 
-  sudo mkdir -p ${APPDATA_ROOT}/{adguard-home,vaultwarden,pocket-id,paperless-ngx,beszel,ntfy,uptime-kuma,registry,odysseus,odysseus-chroma,alpha,friday}
+  sudo mkdir -p ${APPDATA_ROOT}/{adguard-home,vaultwarden,pocket-id,paperless-ngx,beszel,ntfy,uptime-kuma,registry,odysseus,odysseus-chroma,alpha,friday,ci-cache,ci-postgres}
+  sudo mkdir -p ${APPDATA_ROOT}/ci-runner-work/{sapphire-ci,sapphire-review}
   sudo mkdir -p ${APPDATA_ROOT}/caster/postgres
   sudo mkdir -p ${APPDATA_ROOT}/immich/{postgres,library}
   sudo mkdir -p ${APPDATA_ROOT}/nextcloud/{html,postgres}

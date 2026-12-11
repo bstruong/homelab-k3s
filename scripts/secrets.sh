@@ -129,7 +129,7 @@ app_namespace() {
     beszel)            echo monitoring ;;
     paperless-ngx)     echo docs ;;
     registry)          echo infra ;;
-    github-runner)     echo infra ;;
+    github-runner)     echo github-runners ;;
     caster)            echo caster ;;
     immich)            echo immich ;;
     odysseus)          echo odysseus ;;
@@ -373,7 +373,7 @@ app_literals() {
       local token
       token="$(prompt 'GitHub runner PAT (classic repo scope, or fine-grained runner admin).
   Do not invent a value — paste a dedicated runner PAT, or leave blank and
-  use: ./scripts/secrets.sh seal-generic github-runner-token infra access-token=...')"
+  use: ./scripts/secrets.sh seal-generic github-runner-token github-runners access-token=...')"
       if [[ -n "${token}" ]]; then
         printf 'literal:access-token=%s\n' "${token}"
         printf 'summary:GitHub runner access-token sealed (value not shown)\n'
@@ -523,7 +523,7 @@ uptime-kuma     monitoring   uptime-kuma-admin        username, password
 paperless-ngx   docs         paperless-ngx            secret-key, admin-user,
                                                       admin-password
 registry        infra        registry-htpasswd        htpasswd
-github-runner   infra        github-runner-token      access-token (durable PAT;
+github-runner   github-runners github-runner-token    access-token (durable PAT;
                                                       use seal-generic)
 caster          caster       caster                   postgres-password,
                                                       secret-key-base
