@@ -1,7 +1,7 @@
 ---
 # GitHub Actions self-hosted runner for Sapphire (private repos only).
 #
-# Namespace github-runners / PSA baseline — no privileged DinD, no docker.sock.
+# Namespace github-runners / PSA privileged (hostPath) — no DinD, no docker.sock.
 # Postgres: in-cluster ci-postgres (follow-up) or host sapphire-mutation-pg.
 # Image builds only via kaniko / rootless BuildKit → registry.watchtower.local.
 #
