@@ -52,11 +52,12 @@ seal with `./scripts/secrets.sh seal-generic` into
 
 ## Homer
 
-Workspace links use MagicDNS **short** names `http://circles-mcp`,
-`http://carnelian-mcp`, plus `/jobs` for Mission Control (no `*.ts.net` in this
-public tree — [SITE_LOCAL.md](SITE_LOCAL.md)). HTTPS later. If a short name hits
-a stale device, fix Tailscale naming or substitute the full FQDN locally (do not
-commit).
+Workspace links use MagicDNS **short** names `https://circles-mcp`,
+`https://carnelian-mcp`, plus `/jobs` for Mission Control (no `*.ts.net` in this
+public tree — [SITE_LOCAL.md](SITE_LOCAL.md)). Requires Tailnet HTTPS Certificates
++ Operator Ingress (`ingressClassName: tailscale`). In-cluster Kuma targets above
+stay plain HTTP on ClusterIP. If a short name hits a stale device, fix Tailscale
+naming or substitute the full FQDN locally (do not commit).
 
 ## Kuma `.bak*` prune (host)
 
