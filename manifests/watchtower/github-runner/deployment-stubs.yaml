@@ -64,6 +64,9 @@ spec:
             requests: {cpu: "100m", memory: "256Mi"}
             limits: {cpu: "4000m", memory: "4Gi"}
 ---
+# Carnelian public OSS uses ubuntu-latest only. These replicas:0 stubs stay
+# aimed at the private history archive so a scale-up cannot register on the
+# public repo (self-hosted runners are unsafe there).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -89,7 +92,7 @@ spec:
         - name: runner
           image: myoung34/github-runner:ubuntu-noble
           env:
-            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian"}
+            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian-private-archive"}
             - {name: RUNNER_NAME, value: "watchtower-carnelian-ci"}
             - {name: LABELS, value: "self-hosted,watchtower,watchtower-ci,x64,zen5"}
           resources:
@@ -121,7 +124,7 @@ spec:
         - name: runner
           image: myoung34/github-runner:ubuntu-noble
           env:
-            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian"}
+            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian-private-archive"}
             - {name: RUNNER_NAME, value: "watchtower-carnelian-review"}
             - {name: LABELS, value: "self-hosted,watchtower,watchtower-review,x64,zen5"}
           resources:
