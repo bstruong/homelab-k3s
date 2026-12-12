@@ -7,53 +7,53 @@ in namespace **`github-runners`** (PSA privileged for hostPath; no DinD). `bstru
 
 No `ServiceAccount` / RBAC: outbound HTTPS to GitHub only; `automountServiceAccountToken: false`.
 
-## Blockers (owner action required)
+## Credential trust boundary (locked 2026-12-11)
 
-This PR ships manifests + runbook only. Live apply needs secrets and cluster
-access the agent does not have:
+| Rule | Detail |
+| --- | --- |
+| Store | SealedSecret `github-runners` / `github-runner-token` / key `access-token` only |
+| GitOps | Ciphertext at `manifests/watchtower/github-runner/sealedsecret.yaml` → Brian applies |
+| No Cursor staging | Do **not** put the runner PAT in Cursor secrets (`GITHUB_RUNNER_PAT` forbidden as staging) |
+| No jump-box file | Retire plaintext `~/.config/github-runner/pat` on **tohsaka** after reseal + apply |
+| Who seals | Brian (or Grok Bot on a machine he controls) — Cloud Agents never mint/print/seal |
 
-1. **Real registration token or PAT**: never invent or commit plaintext.
-2. **SealedSecret**: `manifests/watchtower/github-runner/sealedsecret.yaml` is
-   intentionally absent until the owner seals.
-3. **Cluster apply**: `./deploy.sh github-runner` on Watchtower after seal.
-4. **GitHub spending limit $0**: verify in Billing settings (plan Phase 1).
+Ciphertext may already be committed from an earlier seal. Live pods still need the
+owner to **confirm** the sealed value matches a current FG runner PAT on **live**
+private CI repos (not `*-private-archive`), then `./deploy.sh github-runner`.
 
-Until the Secret exists, the pod stays in `CreateContainerConfigError`.
+Until the in-cluster Secret decrypts, pods stay in `CreateContainerConfigError`.
 
-## Seal the runner credential (owner)
+## Seal / relocate the runner credential (owner)
 
 `EPHEMERAL=1` deregisters after each job and the Deployment recreates the pod.
-A short-lived **registration token** (~1h, Settings → Actions → Runners →
-New self-hosted runner, or `gh api -X POST repos/OWNER/REPO/actions/runners/registration-token`)
-cannot survive that loop. The Deployment therefore expects a durable
-**PAT** as `ACCESS_TOKEN` / Secret key `access-token`.
+A short-lived **registration token** (~1h) cannot survive that loop. Use a durable
+**fine-grained PAT** as `ACCESS_TOKEN` / Secret key `access-token`.
 
-### Preferred: durable PAT → `access-token`
+### Preferred: FG PAT → `access-token` (GitOps now)
 
-Create a **classic** PAT with `repo` scope (private repos), or a
-**fine-grained** PAT on `bstruong/sapphire` with permission to manage
-self-hosted runners (Administration: Read and write). `gh` cannot mint
-classic/fine-grained PATs via API: create one in GitHub → Settings →
-Developer settings. An interim restore may temporarily use a `gh auth`
-OAuth token: replace it ASAP with a dedicated classic (`repo`) or
-fine-grained runner PAT, reseal `access-token`, and re-apply. Do **not**
-leave interactive OAuth sealed long-term.
+1. GitHub UI → Fine-grained token named `runner-watchtower-reg-<YYYYMMDD>`.
+2. Repos: live private CI only (`bstruong/sapphire`, `circles`, `carnelian`, plus any
+   other warm private runners). **Exclude** `*-private-archive`.
+3. Perms: **Administration** Read/Write + **Metadata** Read (optional Contents/Actions Read).
+   Expiry ≤ 90 days. No delete-repo / billing / Secrets write.
+4. Seal from a machine Brian controls (Watchtower kube context or `SEALED_SECRETS_CERT`):
 
 ```bash
-# From the homelab-k3s repo root, with kubectl context = Watchtower and
-# sealed-secrets controller running (or SEALED_SECRETS_CERT pointing at the
-# public cert).
-
+# Never paste the value into chat, digests, or Cloud Agent sessions.
 ./scripts/secrets.sh seal-generic github-runner-token github-runners \
-  access-token="<FINE_GRAINED_PAT_ALL_PRIVATE_CI_REPOS>" \
+  access-token="<VALUE_FROM_PASSWORD_MANAGER_NOT_CHAT>" \
   > manifests/watchtower/github-runner/sealedsecret.yaml
 
 git add manifests/watchtower/github-runner/sealedsecret.yaml
-git commit -m "chore(github-runner): reseal PAT for github-runners ns"
+git commit -m "chore(github-runner): reseal runner registration PAT"
 ./deploy.sh --dry-run github-runner && ./deploy.sh github-runner
-kubectl -n github-runners get pods -l app.kubernetes.io/part-of=github-runner
-kubectl -n infra delete deploy github-runner-sapphire --ignore-not-found
 ```
+
+5. Delete `~/.config/github-runner/pat` on tohsaka; revoke the **old** GitHub token.
+6. Audit line (no token value): `store=SealedSecret:github-runners/github-runner-token`.
+
+Do **not** leave interactive `gh auth` OAuth sealed long-term. Classic `repo` PATs
+are legacy fallback only — prefer the FG shape above.
 
 ### Emergency only: registration token
 
