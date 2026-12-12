@@ -36,6 +36,9 @@ spec:
         app.kubernetes.io/name: github-runner-sapphire-ci
         app.kubernetes.io/part-of: github-runner
         homelab.watchtower/runner-role: ci
+      annotations:
+        # Bump after live-repo cutover so apply restarts pods → EPHEMERAL re-register.
+        kubectl.kubernetes.io/restartedAt: "2026-12-12T01:23:20Z"
     spec:
       nodeSelector:
         kubernetes.io/hostname: watchtower
@@ -158,6 +161,8 @@ spec:
         app.kubernetes.io/name: github-runner-sapphire-review
         app.kubernetes.io/part-of: github-runner
         homelab.watchtower/runner-role: review
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-12-12T01:23:20Z"
     spec:
       nodeSelector:
         kubernetes.io/hostname: watchtower
