@@ -1,4 +1,6 @@
 # replicas:0 stubs — clone sapphire Deployments at Phase 3 cutover.
+# Circles REPO_URL targets the fresh private repo (2026-12 squash); archive is
+# bstruong/circles-private-archive (no runners). Re-grant PAT access before scale-up.
 ---
 apiVersion: apps/v1
 kind: Deployment

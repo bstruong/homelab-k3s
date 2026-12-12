@@ -159,6 +159,22 @@ Rollback: `CI_RUNS_ON=["ubuntu-latest"]` when Watchtower is down
 Self-hosted free today; Dec 2025 `$0.002/min` charge postponed — watch changelog.
 Spending limit `$0`. Woodpecker shelved.
 
+## Circles fresh-repo cutover (2026-12-11)
+
+`bstruong/circles` was replaced with a **new empty private repo** + single-commit
+squash (public-ready tip). The prior history lives only in private
+`bstruong/circles-private-archive` — do not register runners there.
+
+`deployment-stubs.yaml` already uses `REPO_URL=https://github.com/bstruong/circles`
+(same name, new repo id). When scaling circles stubs above `replicas: 0`:
+
+1. Ensure the sealed runner PAT can administer runners on the **new** circles repo
+   (fine-grained PATs are per-repo — re-grant after recreate).
+2. Scale the stub Deployment; `EPHEMERAL=1` will register against the new repo.
+3. Confirm Idle under https://github.com/bstruong/circles/settings/actions/runners
+
+No URL string change is required in manifests.
+
 ## Security
 
 - Private repository only (`bstruong/sapphire`).
