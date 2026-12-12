@@ -304,6 +304,30 @@ check_secrets() {
   fi
 }
 
+# Primary namespace for a single-app deploy (`./deploy.sh <app>`). Used so
+# wait/validate do not fail on unrelated unhealthy namespaces.
+app_primary_namespace() {
+  case "$1" in
+    adguard-home)  echo adguard ;;
+    alpha)         echo alpha ;;
+    beszel|ntfy|uptime-kuma) echo monitoring ;;
+    ca-download|cockpit|registry) echo infra ;;
+    caster)        echo caster ;;
+    cert-manager)  echo cert-manager ;;
+    dojos)         echo dojo ;;
+    friday)        echo friday ;;
+    github-runner) echo github-runners ;;
+    homer)         echo home ;;
+    immich)        echo immich ;;
+    jarvis)        echo jarvis ;;
+    nextcloud|paperless-ngx) echo docs ;;
+    odysseus)      echo odysseus ;;
+    pocket-id|vaultwarden) echo identity ;;
+    traefik)       echo kube-system ;;
+    *)             echo "" ;;
+  esac
+}
+
 # -------------------------------------------------------------------- apply --
 
 kapply() {
@@ -453,10 +477,24 @@ wait_for_rollouts() {
   info "Waiting for rollouts (timeout ${ROLLOUT_TIMEOUT} each)"
 
   local ns kind obj rc=0 replicas
-  for ns in "${NAMESPACES[@]}"; do
-    # JARVIS is sleepy-warm (often replicas=0). Deploys of other apps must not
-    # wait on it unless this run targets jarvis explicitly.
-    if [[ "${ns}" == "jarvis" && "${ONLY_APP}" != "jarvis" && -n "${ONLY_APP}" ]]; then
+  local -a wait_namespaces=()
+  if [[ -n "${ONLY_APP}" ]]; then
+    ns="$(app_primary_namespace "${ONLY_APP}")"
+    if [[ -z "${ns}" ]]; then
+      warn "no primary namespace map for ${ONLY_APP}; waiting on all namespaces"
+      wait_namespaces=("${NAMESPACES[@]}")
+    else
+      wait_namespaces=("${ns}")
+      info "scoped wait to namespace ${ns} (ONLY_APP=${ONLY_APP})"
+    fi
+  else
+    wait_namespaces=("${NAMESPACES[@]}")
+  fi
+
+  for ns in "${wait_namespaces[@]}"; do
+    # JARVIS is sleepy-warm (often replicas=0). Full-stack deploys still skip
+    # waiting on it unless this run targets jarvis explicitly.
+    if [[ "${ns}" == "jarvis" && "${ONLY_APP}" != "jarvis" ]]; then
       continue
     fi
     kubectl get ns "${ns}" >/dev/null 2>&1 || continue
@@ -482,8 +520,9 @@ wait_for_rollouts() {
     done
   done
 
-  # Nothing in kube-system is waited on: Traefik there is k3s's own bundled
-  # install, not this repo's. Tailscale used to be the one exception.
+  # Nothing in kube-system is waited on for full-stack runs: Traefik there is
+  # k3s's own bundled install, not this repo's. Single-app traefik still waits
+  # above via app_primary_namespace.
 
   return ${rc}
 }
@@ -492,18 +531,30 @@ wait_for_rollouts() {
 
 validate() {
   local rc=0
+  local scope_ns=""
+  if [[ -n "${ONLY_APP}" ]]; then
+    scope_ns="$(app_primary_namespace "${ONLY_APP}")"
+  fi
 
   info "Pods"
-  kubectl get pods -A -l 'app.kubernetes.io/name' -o wide 2>/dev/null || true
+  if [[ -n "${scope_ns}" ]]; then
+    kubectl get pods -n "${scope_ns}" -l 'app.kubernetes.io/name' -o wide 2>/dev/null || true
+  else
+    kubectl get pods -A -l 'app.kubernetes.io/name' -o wide 2>/dev/null || true
+  fi
 
   info "Pods not Running/Succeeded"
   local bad
-  bad="$(kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded \
-          --no-headers 2>/dev/null | grep -Ev '^(kube-system|default)[[:space:]]' || true)"
-  # Single-app deploys other than jarvis itself ignore a scaled-down or
-  # absent jarvis pod. Zero replicas leaves no pod.
-  if [[ -n "${ONLY_APP}" && "${ONLY_APP}" != "jarvis" ]]; then
-    bad="$(grep -Ev '^jarvis[[:space:]]' <<<"${bad}" || true)"
+  if [[ -n "${scope_ns}" ]]; then
+    bad="$(kubectl get pods -n "${scope_ns}" --field-selector=status.phase!=Running,status.phase!=Succeeded \
+            --no-headers 2>/dev/null || true)"
+  else
+    bad="$(kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded \
+            --no-headers 2>/dev/null | grep -Ev '^(kube-system|default)[[:space:]]' || true)"
+    # Full-stack: ignore sleepy jarvis unless this run targets it.
+    if [[ "${ONLY_APP}" != "jarvis" ]]; then
+      bad="$(grep -Ev '^jarvis[[:space:]]' <<<"${bad}" || true)"
+    fi
   fi
   if [[ -n "${bad}" ]]; then
     echo "${bad}"
@@ -514,9 +565,15 @@ validate() {
   fi
 
   info "PersistentVolumeClaims"
-  kubectl get pvc -A 2>/dev/null || true
-  local unbound
-  unbound="$(kubectl get pvc -A --no-headers 2>/dev/null | awk '$3 != "Bound" {print}' || true)"
+  if [[ -n "${scope_ns}" ]]; then
+    kubectl get pvc -n "${scope_ns}" 2>/dev/null || true
+    local unbound
+    unbound="$(kubectl get pvc -n "${scope_ns}" --no-headers 2>/dev/null | awk '$2 != "Bound" {print}' || true)"
+  else
+    kubectl get pvc -A 2>/dev/null || true
+    local unbound
+    unbound="$(kubectl get pvc -A --no-headers 2>/dev/null | awk '$3 != "Bound" {print}' || true)"
+  fi
   if [[ -n "${unbound}" ]]; then
     echo "${unbound}"
     fail "some PVCs are not Bound"
