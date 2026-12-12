@@ -12,10 +12,10 @@ No `ServiceAccount` / RBAC: outbound HTTPS to GitHub only; `automountServiceAcco
 | Rule | Detail |
 | --- | --- |
 | Store | SealedSecret `github-runners` / `github-runner-token` / key `access-token` only |
-| GitOps | Ciphertext at `manifests/watchtower/github-runner/sealedsecret.yaml` → Brian applies |
+| GitOps | Ciphertext at `manifests/watchtower/github-runner/sealedsecret.yaml` → owner applies |
 | No Cursor staging | Do **not** put the runner PAT in Cursor secrets (`GITHUB_RUNNER_PAT` forbidden as staging) |
-| No jump-box file | Retire plaintext `~/.config/github-runner/pat` on **tohsaka** after reseal + apply |
-| Who seals | Brian (or Grok Bot on a machine he controls) — Cloud Agents never mint/print/seal |
+| No jump-box file | Retire plaintext `~/.config/github-runner/pat` on the operator workstation after reseal + apply |
+| Who seals | Owner on a machine they control — Cloud Agents never mint/print/seal |
 
 Ciphertext may already be committed from an earlier seal. Live pods still need the
 owner to **confirm** the sealed value matches a current FG runner PAT on **live**
@@ -36,7 +36,7 @@ A short-lived **registration token** (~1h) cannot survive that loop. Use a durab
    other warm private runners). **Exclude** `*-private-archive`.
 3. Perms: **Administration** Read/Write + **Metadata** Read (optional Contents/Actions Read).
    Expiry ≤ 90 days. No delete-repo / billing / Secrets write.
-4. Seal from a machine Brian controls (Watchtower kube context or `SEALED_SECRETS_CERT`):
+4. Seal from a machine the owner controls (Watchtower kube context or `SEALED_SECRETS_CERT`):
 
 ```bash
 # Never paste the value into chat, digests, or Cloud Agent sessions.
@@ -49,7 +49,7 @@ git commit -m "chore(github-runner): reseal runner registration PAT"
 ./deploy.sh --dry-run github-runner && ./deploy.sh github-runner
 ```
 
-5. Delete `~/.config/github-runner/pat` on tohsaka; revoke the **old** GitHub token.
+5. Delete `~/.config/github-runner/pat` on the operator workstation; revoke the **old** GitHub token.
 6. Audit line (no token value): `store=SealedSecret:github-runners/github-runner-token`.
 
 Do **not** leave interactive `gh auth` OAuth sealed long-term. Classic `repo` PATs
