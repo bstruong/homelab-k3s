@@ -175,9 +175,30 @@ squash (public-ready tip). The prior history lives only in private
 
 No URL string change is required in manifests.
 
+## Sapphire fresh-repo cutover (2026-12-11)
+
+`bstruong/sapphire` was replaced with a **new empty private repo** + single-commit
+orphan squash. Dirty history (including address-bearing fixture PDFs on old PR refs)
+lives only in private `bstruong/sapphire-private-archive` — **never** register
+`watchtower-sapphire-ci` / `watchtower-sapphire-review` there.
+
+`deployment.yaml` already uses `REPO_URL=https://github.com/bstruong/sapphire`
+(same name, **new** repo id). After the fresh repo exists and has `main`:
+
+1. Re-grant the sealed runner PAT **Administration** on the **new** `bstruong/sapphire`
+   only (exclude `sapphire-private-archive`); reseal + apply if the repo list changed.
+2. Restart / recreate the sapphire CI + review Deployments so `EPHEMERAL=1` registers
+   against the new repo id (pods that registered before rename stay on the archive).
+3. Confirm Idle under https://github.com/bstruong/sapphire/settings/actions/runners
+   (not under the archive).
+
+No URL string change is required in manifests. Keep sapphire private until Brian
+flips visibility; do not point warm runners at the archive “for safety” (unlike
+carnelian stubs) — sapphire is the Watchtower mutation canary on the **live** repo.
+
 ## Security
 
-- Private repository only (`bstruong/sapphire`).
+- Private repository only (`bstruong/sapphire` live — never `sapphire-private-archive`).
 - Outbound HTTPS (443) only; no inbound ports.
 - Root runner image under baseline PSA; **not** privileged (DinD section below is historical).
 - JARVIS keeps the GPU; this runner is CPU/RAM only (limits leave headroom).

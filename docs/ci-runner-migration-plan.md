@@ -135,6 +135,7 @@ ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-
 ./deploy.sh --dry-run github-runner
 ./deploy.sh github-runner
 # Confirm Idle at https://github.com/bstruong/sapphire/settings/actions/runners
+# (live fresh repo after 2026-12-11 cutover — never sapphire-private-archive)
 ```
 
 #### Postgres service containers (DinD spike)

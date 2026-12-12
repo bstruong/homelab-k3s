@@ -1,6 +1,11 @@
 ---
 # GitHub Actions self-hosted runner for Sapphire (private repos only).
 #
+# Live target only: REPO_URL=https://github.com/bstruong/sapphire (fresh repo after
+# 2026-12-11 archive cutover). NEVER register on bstruong/sapphire-private-archive.
+# After rename/recreate, reseal PAT for the new repo id, then restart Deployments so
+# EPHEMERAL=1 re-registers watchtower-sapphire-ci / watchtower-sapphire-review.
+#
 # Namespace github-runners / PSA privileged (hostPath) — no DinD, no docker.sock.
 # Postgres: in-cluster ci-postgres (follow-up) or host sapphire-mutation-pg.
 # Image builds only via kaniko / rootless BuildKit → registry.watchtower.local.
