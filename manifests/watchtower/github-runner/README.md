@@ -193,12 +193,28 @@ lives only in private `bstruong/sapphire-private-archive` — **never** register
    (not under the archive).
 
 No URL string change is required in manifests. Keep sapphire private until Brian
-flips visibility; do not point warm runners at the archive “for safety” (unlike
-carnelian stubs) — sapphire is the Watchtower mutation canary on the **live** repo.
+flips visibility; never point warm runners at the archive — sapphire is the
+Watchtower mutation canary on the **live** repo.
+
+Pod templates carry `kubectl.kubernetes.io/restartedAt` so a later
+`./deploy.sh github-runner` (after PAT re-grant) rolls sapphire pods and
+re-registers on the live repo. Circles/carnelian stubs stay `replicas: 0`.
+
+## Carnelian fresh-repo cutover (2026-12-11)
+
+`bstruong/carnelian` was replaced with a **new empty private repo** + single-commit
+squash. Dirty history lives only in `bstruong/carnelian-private-archive` —
+**never** register runners there (PR #83 briefly aimed stubs at the archive;
+stubs now target live `bstruong/carnelian` again).
+
+`deployment-stubs.yaml` uses `REPO_URL=https://github.com/bstruong/carnelian`.
+Before any scale-up above `replicas: 0`: re-grant the runner PAT on the **live**
+repo only, then apply; confirm Idle under
+https://github.com/bstruong/carnelian/settings/actions/runners.
 
 ## Security
 
-- Private repository only (`bstruong/sapphire` live — never `sapphire-private-archive`).
+- Private live repos only (`bstruong/sapphire`, `circles`, `carnelian`) — never `*-private-archive`.
 - Outbound HTTPS (443) only; no inbound ports.
 - Root runner image under baseline PSA; **not** privileged (DinD section below is historical).
 - JARVIS keeps the GPU; this runner is CPU/RAM only (limits leave headroom).

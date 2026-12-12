@@ -1,6 +1,7 @@
 # replicas:0 stubs — clone sapphire Deployments at Phase 3 cutover.
-# Circles REPO_URL targets the fresh private repo (2026-12 squash); archive is
-# bstruong/circles-private-archive (no runners). Re-grant PAT access before scale-up.
+# Live REPO_URLs only (2026-12 fresh private repos). Archives
+# (*-private-archive) must never have runners. Re-grant PAT before scale-up.
+# kubectl.kubernetes.io/restartedAt bumps pod templates for re-register after apply.
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -21,6 +22,8 @@ spec:
       labels:
         app.kubernetes.io/name: github-runner-circles-ci
         app.kubernetes.io/part-of: github-runner
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-12-12T01:23:20Z"
     spec:
       automountServiceAccountToken: false
       containers:
@@ -53,6 +56,8 @@ spec:
       labels:
         app.kubernetes.io/name: github-runner-circles-review
         app.kubernetes.io/part-of: github-runner
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-12-12T01:23:20Z"
     spec:
       automountServiceAccountToken: false
       containers:
@@ -66,9 +71,8 @@ spec:
             requests: {cpu: "100m", memory: "256Mi"}
             limits: {cpu: "4000m", memory: "4Gi"}
 ---
-# Carnelian public OSS uses ubuntu-latest only. These replicas:0 stubs stay
-# aimed at the private history archive so a scale-up cannot register on the
-# public repo (self-hosted runners are unsafe there).
+# Carnelian live private repo (2026-12 squash). Never register on
+# carnelian-private-archive. Stubs stay replicas:0 until Phase 3.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -88,13 +92,15 @@ spec:
       labels:
         app.kubernetes.io/name: github-runner-carnelian-ci
         app.kubernetes.io/part-of: github-runner
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-12-12T01:23:20Z"
     spec:
       automountServiceAccountToken: false
       containers:
         - name: runner
           image: myoung34/github-runner:ubuntu-noble
           env:
-            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian-private-archive"}
+            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian"}
             - {name: RUNNER_NAME, value: "watchtower-carnelian-ci"}
             - {name: LABELS, value: "self-hosted,watchtower,watchtower-ci,x64,zen5"}
           resources:
@@ -120,13 +126,15 @@ spec:
       labels:
         app.kubernetes.io/name: github-runner-carnelian-review
         app.kubernetes.io/part-of: github-runner
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-12-12T01:23:20Z"
     spec:
       automountServiceAccountToken: false
       containers:
         - name: runner
           image: myoung34/github-runner:ubuntu-noble
           env:
-            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian-private-archive"}
+            - {name: REPO_URL, value: "https://github.com/bstruong/carnelian"}
             - {name: RUNNER_NAME, value: "watchtower-carnelian-review"}
             - {name: LABELS, value: "self-hosted,watchtower,watchtower-review,x64,zen5"}
           resources:
