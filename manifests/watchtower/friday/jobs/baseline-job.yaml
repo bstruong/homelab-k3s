@@ -1,0 +1,82 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: friday-baseline-
+  namespace: friday
+  labels:
+    app.kubernetes.io/name: friday-runner
+    app.kubernetes.io/component: baseline-job
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 30600
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: friday-runner
+        app.kubernetes.io/component: baseline-job
+    spec:
+      serviceAccountName: friday-runner
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 180
+      nodeSelector:
+        kubernetes.io/hostname: watchtower
+      imagePullSecrets:
+        - name: registry-pull
+      securityContext:
+        fsGroup: 1000
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Unconfined
+      containers:
+        - name: baseline
+          image: registry.watchtower.local/friday-runner@sha256:0f5c7e4857ed6baeaa620c893d4213db2c9b615bc34940177ab2520b1ab64793
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "/entrypoint/entrypoint.sh"]
+          env:
+            - name: JOB_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['batch.kubernetes.io/job-name']
+            - name: LLM_BASE_URL
+              value: "http://jarvis.jarvis.svc.cluster.local:8080/v1"
+            - name: FRIDAY_MODELS
+              value: "gemma4-4b,gemma4-12b,gemma4-27b"
+            - name: FRIDAY_SCENARIOS
+              value: "carnelian-enrichment,carnelian-analyze-suggest,circles-ats-triage"
+            - name: FRIDAY_OUTPUT_DIR
+              value: "/data/artifacts"
+            - name: FRIDAY_GIT_SHA
+              value: "69aec56aaca0fd10ebcd07b55cb73e8ac7348824"
+            - name: HOMELAB_GIT_SHA
+              value: "4a48737b3bdd4857bf3d27fab72a2f91f7b4e350"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: entrypoint
+              mountPath: /entrypoint
+              readOnly: true
+          resources:
+            requests:
+              cpu: "500m"
+              memory: 2Gi
+            limits:
+              cpu: "6"
+              memory: 12Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: friday-data
+        - name: entrypoint
+          configMap:
+            name: friday-baseline-entrypoint
+            defaultMode: 0755
