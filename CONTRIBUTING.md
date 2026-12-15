@@ -28,6 +28,7 @@ If you touch a live cluster you control, `./deploy.sh --validate` inspects state
 
 ## Pull requests
 
-- Keep PRs focused on one concern.
+- Keep PRs focused on one concern (prefer ≤150 LOC vs `main`; see `.cursor/RULES_USAGE.md`).
 - Summarize what changed and how you validated it.
 - Do not invent credentials, tokens, or private network details for fixtures or examples.
+- Coding agents: free Shrek review (`.github/workflows/review.yml` + `@code-review.mdc`). Merge when sticky + Composer say `APPROVED` and CI is green; escalate on `FLAGGED`/error. Cluster-wide, networking, and secrets-infra still need Brian (`AGENTS.md`). Never reseal or apply SealedSecrets from an agent.

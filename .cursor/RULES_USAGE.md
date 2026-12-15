@@ -18,6 +18,17 @@ Shrek-style review for k3s YAML + Bash. **Free tooling only** (no paid LLM APIs 
 
    - `@git diff main..HEAD` · `@code-review.mdc` · one-sentence intent
 
+## Merge gate (coding agents)
+
+| Outcome | Action |
+| --- | --- |
+| Sticky + Composer **APPROVED**, `CI` green, and **not** an autonomy exception | **Merge** — do not ask Brian |
+| Sticky or Composer **FLAGGED**, or review/CI error | **Escalate** to Brian — do not merge |
+| Cluster-wide, networking, or secrets-infra diff (see `AGENTS.md`) | **Brian review required** even if APPROVED |
+| Need to reseal / apply SealedSecrets | **Stop** — Brian only; never reseal or apply from an agent |
+
+Mechanical sticky `APPROVED` means free gates passed; Composer five-checks are still required before merge.
+
 ## Notes
 
 - Sticky `Verdict: APPROVED|FLAGGED` + 1–2 bullets. Rule: `.cursor/rules/code-review.mdc`.
