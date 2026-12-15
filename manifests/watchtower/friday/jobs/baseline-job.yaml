@@ -51,7 +51,7 @@ spec:
             - name: FRIDAY_OUTPUT_DIR
               value: "/data/artifacts"
             - name: FRIDAY_GIT_SHA
-              value: "69aec56aaca0fd10ebcd07b55cb73e8ac7348824"
+              value: "7bf72da3a734afee3168534689f22916f32635be"
             - name: HOMELAB_GIT_SHA
               value: "4a48737b3bdd4857bf3d27fab72a2f91f7b4e350"
           volumeMounts:
