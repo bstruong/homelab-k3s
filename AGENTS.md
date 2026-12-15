@@ -6,6 +6,14 @@ Declarative Kubernetes manifests for the single-node k3s homelab (`manifests/wat
 - **YAML Lint:** `yamllint .`
 - **Secret Scan (Required before commit):** `gitleaks detect --source . -v` and `./scripts/secrets.sh check`
 - **Cluster Dry-Run Validation:** `./deploy.sh --dry-run` (or `./deploy.sh --validate` to inspect live state without mutating)
+- **PR review:** Free Shrek gates (`.github/workflows/review.yml`: ≤150 LOC + `scripts/shrek-scan.sh` + sticky) plus Composer five-checks via `.cursor/rules/code-review.mdc` (see `.cursor/RULES_USAGE.md`). No paid LLM APIs. **Merge when CI is green and Shrek says `APPROVED`; do not send PRs to Brian.** Escalate only on sticky/Composer `FLAGGED` or an error. Autonomy exceptions below still require Brian even when APPROVED.
+
+## Merge gate & GitOps autonomy
+- **Merge:** Sticky `<!-- homelab-shrek-review -->` + Composer `@code-review.mdc` both `APPROVED`, and `CI` workflow green → merge without asking Brian. `FLAGGED` or review/CI error → escalate; do not merge.
+- **Auto (Shrek + CI only):** app namespaces under `manifests/watchtower/<app>/` (except secrets-infra paths) and `manifests/watchtower/github-runners/` (GitOps docs/manifests that do not reseal or rotate credentials).
+- **Brian review required (even if APPROVED):** cluster-wide changes (`manifests/common/`, Traefik/`HelmChartConfig`, node/host harden scripts that affect the whole cluster), networking (NetworkPolicy, IngressRoute/middleware shared patterns, Tailscale operator/ACL, firewall/sshd), and secrets-infra (any `sealedsecret.yaml`, `scripts/secrets.sh` / seal bootstrap, credential rotation).
+- **Never** reseal or `kubectl apply` SealedSecrets from an agent session. Draft plaintext locally only when Brian asked; Brian seals and applies.
+- Watchtower apply remains operator/Brian (`./deploy.sh`); agents PR GitOps and stop at merge unless a bet explicitly includes apply.
 
 ## Core Invariants
 1. **Zero Plaintext Secrets in Git:**

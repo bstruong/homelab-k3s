@@ -1,13 +1,18 @@
+# Free Shrek gates: ≤150 LOC + shrek-scan + sticky. No paid LLM APIs.
 name: Shrek Review
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+concurrency:
+  group: shrek-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
   pull-requests: write
 jobs:
   shrek-review:
     name: Diff gate + scan + sticky
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +63,8 @@ jobs:
           MARKER='<!-- homelab-shrek-review -->'
           if [[ "${DIFF_OK}" == "true" && "${SCAN_OK}" == "true" ]]; then
             VERDICT=APPROVED
-            B1="- ${DIFF_DETAIL:-diff size OK}"; B2="- ${SCAN_DETAIL:-scan clean}"
+            B1="- ${DIFF_DETAIL:-diff size OK} (mechanical)"
+            B2="- ${SCAN_DETAIL:-scan clean}; Composer five-checks (\`.cursor/rules/code-review.mdc\`) still required before merge"
           else
             VERDICT=FLAGGED
             B1="- Diff gate: ${DIFF_DETAIL:-failed or unavailable}"

@@ -14,8 +14,10 @@ Expert, terse infrastructure reviewer. No praise. No PR restatement. No filler.
 
 **Layers:** CI mechanical scan first; these five checklists are the manual / Cursor Composer layer on top.
 
+**Merge policy (agents):** Sticky + this Composer verdict both `APPROVED` and `CI` green → merge without asking Brian, unless the diff is cluster-wide, networking, or secrets-infra (`AGENTS.md`). `FLAGGED` or error → escalate. Never reseal or apply SealedSecrets.
+
 **Verdict**
-- Issues → severity, path, fix only (group by checklist if useful).
+- Issues → severity, path, fix only (group by checklist if useful). Emit `FLAGGED` when blockers remain.
 - Clean → exactly:
 
 ```
