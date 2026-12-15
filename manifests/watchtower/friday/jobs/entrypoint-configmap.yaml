@@ -1,0 +1,56 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: friday-baseline-entrypoint
+  namespace: friday
+  labels:
+    app.kubernetes.io/name: friday-runner
+    app.kubernetes.io/component: baseline-job
+data:
+  entrypoint.sh: |
+    #!/usr/bin/env bash
+    set -euo pipefail
+    DATA="${FRIDAY_DATA_ROOT:-/data}"
+    ART="${FRIDAY_OUTPUT_DIR:-${DATA}/artifacts}"
+    SRC="${DATA}/src"
+    F="${SRC}/friday"
+    H="${SRC}/homelab-k3s"
+    shaok() { [[ "${1:-}" =~ ^[0-9a-fA-F]{40}$ ]]; }
+    shaok "${FRIDAY_GIT_SHA:-}" || { echo "fail: FRIDAY_GIT_SHA" >&2; exit 1; }
+    shaok "${HOMELAB_GIT_SHA:-}" || { echo "fail: HOMELAB_GIT_SHA" >&2; exit 1; }
+    mkdir -p "${ART}" "${SRC}"
+    sync() {
+      local url="$1" dir="$2" sha="$3"
+      if [[ -d "${dir}/.git" ]]; then
+        git -C "${dir}" fetch --depth 1 origin "${sha}"
+        git -C "${dir}" checkout "${sha}"
+      else
+        rm -rf "${dir}"
+        git clone --depth 1 "${url}" "${dir}"
+        git -C "${dir}" fetch --depth 1 origin "${sha}"
+        git -C "${dir}" checkout "${sha}"
+      fi
+    }
+    sync "${FRIDAY_REPO:-https://github.com/bstruong/friday.git}" "${F}" "${FRIDAY_GIT_SHA}"
+    sync "${HOMELAB_K3S_REPO:-https://github.com/bstruong/homelab-k3s.git}" "${H}" "${HOMELAB_GIT_SHA}"
+    export FRIDAY_ROOT="${F}" HOMELAB_K3S="${H}" FRIDAY_OUTPUT_DIR="${ART}"
+    export LLM_BASE_URL="${LLM_BASE_URL:-http://jarvis.jarvis.svc.cluster.local:8080/v1}" OPENAI_BASE_URL="${LLM_BASE_URL}"
+    export JARVIS_LEASE_HOLDER="${JARVIS_LEASE_HOLDER:-friday-baseline}" JARVIS_LEASE_MINUTES="${JARVIS_LEASE_MINUTES:-480}"
+    export JARVIS_SESSION_RUN_ID="${JARVIS_SESSION_RUN_ID:-${JOB_NAME:-friday-baseline}}"
+    export JARVIS_LEASE_DUAL_READ="${JARVIS_LEASE_DUAL_READ:-1}" FRIDAY_JARVIS_DOWN_AFTER=0
+    SESSION=0 HB=""
+    on_exit() {
+      local c=$?
+      [[ -n "${HB}" ]] && kill "${HB}" 2>/dev/null || true
+      [[ "${SESSION}" -eq 1 ]] && "${H}/scripts/jarvis-session.sh" end || true
+      exit "${c}"
+    }
+    trap on_exit EXIT
+    "${H}/scripts/jarvis-session.sh" begin \
+      "${JARVIS_LEASE_HOLDER}" "${JARVIS_LEASE_MINUTES}" "${JARVIS_SESSION_RUN_ID}"
+    SESSION=1
+    "${H}/scripts/jarvis-session.sh" heartbeat-loop "${JARVIS_SESSION_HEARTBEAT_SECONDS:-60}" & HB=$!
+    cd "${F}"
+    [[ -x scripts/run_baseline.sh ]] || { echo "fail: run_baseline.sh missing" >&2; exit 1; }
+    ./scripts/run_baseline.sh
