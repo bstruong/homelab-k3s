@@ -1,0 +1,33 @@
+---
+# Non-secret runtime env. Operator replaces placeholders with in-cluster DNS
+# on Homelab only — never hosted SaaS URLs, never real secrets in git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: interview-tutor-env
+  namespace: interview-tutor
+  labels:
+    app.kubernetes.io/name: interview-tutor
+data:
+  RAILS_ENV: "production"
+  PORT: "3000"
+  DATABASE_HOST: "interview-tutor-postgres"
+  DATABASE_PORT: "5432"
+  AI_MODE: "local_only"
+  SENTRY_ENVIRONMENT: "homelab"
+  # LLM — OpenAI-compatible JARVIS router (in-cluster). Fill on Homelab.
+  LLM_BASE_URL: "http://<llm-endpoint>.<llm-namespace>.svc.cluster.local:8080/v1"
+  LLM_MODEL: "<coach-preset-id>"
+  LLM_MAX_TOKENS: "512"
+  # GPU lease — human-run begin/heartbeat/end; never steal mid-session.
+  GPU_LEASE_HOLDER_ID: "<tutor-holder-id>"
+  GPU_LEASE_NAME: "<gpu-lease-name>"
+  GPU_LEASE_NAMESPACE: "<gpu-lease-namespace>"
+  # STT — Homelab product path requires http (fail-closed if unset).
+  VOICE_STT_BACKEND: "http"
+  VOICE_STT_URL: "http://<stt-service>.interview-tutor.svc.cluster.local:<stt-port>/<stt-path>"
+  # TTS — Kokoro CPU; paths filled when models PVC / sidecar exists.
+  VOICE_TTS_BACKEND: "kokoro"
+  VOICE_TTS_MODEL: "<kokoro-onnx-model-path>"
+  VOICE_TTS_VOICES: "<kokoro-voices-bin-path>"
+  VOICE_TTS_VOICE: "bf_isabella"

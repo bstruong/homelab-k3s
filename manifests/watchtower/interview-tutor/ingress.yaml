@@ -1,0 +1,44 @@
+---
+# interview-tutor.watchtower.local — HTTPS-only (mic needs secure context).
+# HTTP redirects permanently. Namespace-local Traefik (allowCrossNamespace: false).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: interview-tutor-redirect-https
+  namespace: interview-tutor
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: interview-tutor-http
+  namespace: interview-tutor
+spec:
+  entryPoints: ["web"]
+  routes:
+    - kind: Rule
+      match: Host(`interview-tutor.watchtower.local`)
+      middlewares:
+        - name: interview-tutor-redirect-https
+      services:
+        - name: interview-tutor
+          port: 3000
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: interview-tutor-https
+  namespace: interview-tutor
+spec:
+  entryPoints: ["websecure"]
+  routes:
+    - kind: Rule
+      match: Host(`interview-tutor.watchtower.local`)
+      services:
+        - name: interview-tutor
+          port: 3000
+  tls:
+    secretName: interview-tutor-tls
