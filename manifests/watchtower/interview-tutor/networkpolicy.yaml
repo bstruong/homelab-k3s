@@ -1,0 +1,22 @@
+---
+# Postgres accepts connections only from the Rails app pods in this namespace.
+# Cross-namespace egress (JARVIS / GlitchTip) is a follow-on Brian review item.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: interview-tutor-postgres-ingress
+  namespace: interview-tutor
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: interview-tutor-postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: interview-tutor
+      ports:
+        - protocol: TCP
+          port: 5432

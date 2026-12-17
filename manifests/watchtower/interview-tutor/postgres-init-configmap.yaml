@@ -1,0 +1,28 @@
+---
+# Creates interview_tutor_production_queue (Solid Queue).
+# POSTGRES_DB only creates interview_tutor_production.
+# One-shot on empty PGDATA — see caster postgres-init-configmap comments.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: interview-tutor-postgres-initdb
+  namespace: interview-tutor
+  labels:
+    app.kubernetes.io/name: interview-tutor-postgres
+data:
+  01-create-additional-databases.sh: |
+    #!/bin/bash
+    set -euo pipefail
+
+    for db in interview_tutor_production_queue; do
+      exists="$(psql --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
+                     --no-align --tuples-only \
+                     -c "SELECT 1 FROM pg_database WHERE datname = '${db}'")"
+      if [ "${exists}" = "1" ]; then
+        echo "database ${db} already exists, skipping"
+      else
+        echo "creating database ${db}"
+        psql --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
+             -c "CREATE DATABASE ${db} OWNER ${POSTGRES_USER}"
+      fi
+    done

@@ -1,0 +1,19 @@
+---
+# Headless Service for StatefulSet stable DNS.
+# Rails uses DATABASE_HOST=interview-tutor-postgres (same namespace).
+apiVersion: v1
+kind: Service
+metadata:
+  name: interview-tutor-postgres
+  namespace: interview-tutor
+  labels:
+    app.kubernetes.io/name: interview-tutor-postgres
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: interview-tutor-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
