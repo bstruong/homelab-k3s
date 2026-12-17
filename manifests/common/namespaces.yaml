@@ -83,6 +83,18 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: interview-tutor
+  labels:
+    homelab.watchtower/stack: watchtower
+    # baseline allows the postgres self-healing initContainer (chown 999:999,
+    # chmod 700) to ensure data directory permissions without manual host chown.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: immich
   labels:
     homelab.watchtower/stack: watchtower

@@ -38,7 +38,7 @@ if [[ -n "${SEALED_SECRETS_CERT}" && -f "${SEALED_SECRETS_CERT}" ]]; then
   CERT_FLAG=(--cert "${SEALED_SECRETS_CERT}")
 fi
 
-ALL_APPS="traefik vaultwarden beszel paperless-ngx registry caster immich odysseus nextcloud github-runner"
+ALL_APPS="traefik vaultwarden beszel paperless-ngx registry caster interview-tutor immich odysseus nextcloud github-runner"
 
 MODE=""
 SHOW=false
@@ -131,6 +131,7 @@ app_namespace() {
     registry)          echo infra ;;
     github-runner)     echo github-runners ;;
     caster)            echo caster ;;
+    interview-tutor)   echo interview-tutor ;;
     immich)            echo immich ;;
     odysseus)          echo odysseus ;;
     nextcloud)         echo docs ;;
@@ -295,6 +296,42 @@ app_literals() {
       printf 'literal:postgres-password=%s\n' "${pw}"
       printf 'summary:CASTER secret_key_base (rotating this logs out all sessions)\n'
       printf 'literal:secret-key-base=%s\n' "${skb}"
+      ;;
+
+    interview-tutor)
+      # Same postgres-password reuse rule as caster: PVC initdb consumes
+      # POSTGRES_PASSWORD once; rotating the Secret under a live volume breaks
+      # Rails auth without changing the role password.
+      #
+      # secret-key-base rotates on --force (invalidates sessions).
+      # sentry-dsn is optional: reuse live value, or take INTERVIEW_TUTOR_SENTRY_DSN
+      # from the operator environment when sealing (never commit plaintext).
+      local pw skb dsn
+
+      pw="$(kubectl get secret interview-tutor -n interview-tutor \
+              -o jsonpath='{.data.postgres-password}' 2>/dev/null \
+            | base64 -d 2>/dev/null || true)"
+      if [[ -z "${pw}" ]]; then
+        pw="$(gen 32)"
+      fi
+
+      skb="$(gen 64)"
+
+      printf 'summary:Interview Tutor postgres  interview_tutor / %s\n' "${pw}"
+      printf 'literal:postgres-password=%s\n' "${pw}"
+      printf 'summary:Interview Tutor secret_key_base (rotating this logs out all sessions)\n'
+      printf 'literal:secret-key-base=%s\n' "${skb}"
+
+      dsn="$(kubectl get secret interview-tutor -n interview-tutor \
+              -o jsonpath='{.data.sentry-dsn}' 2>/dev/null \
+            | base64 -d 2>/dev/null || true)"
+      if [[ -z "${dsn}" && -n "${INTERVIEW_TUTOR_SENTRY_DSN:-}" ]]; then
+        dsn="${INTERVIEW_TUTOR_SENTRY_DSN}"
+      fi
+      if [[ -n "${dsn}" ]]; then
+        printf 'summary:Interview Tutor SENTRY_DSN (GlitchTip; value not shown)\n'
+        printf 'literal:sentry-dsn=%s\n' "${dsn}"
+      fi
       ;;
 
     immich)
