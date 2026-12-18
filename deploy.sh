@@ -149,7 +149,7 @@ check_appdata() {
   cat <<EOF
 
   sudo mkdir -p ${APPDATA_ROOT}/{adguard-home,vaultwarden,pocket-id,paperless-ngx,beszel,ntfy,uptime-kuma,registry,odysseus,odysseus-chroma,alpha,friday,ci-cache,ci-postgres}
-  sudo mkdir -p ${APPDATA_ROOT}/ci-runner-work/{sapphire-ci,sapphire-review,htc-ci}
+  sudo mkdir -p ${APPDATA_ROOT}/ci-runner-work/{sapphire-ci,sapphire-review,htc-ci,htc-review}
   sudo mkdir -p ${APPDATA_ROOT}/caster/postgres
   sudo mkdir -p ${APPDATA_ROOT}/interview-tutor/{postgres,models}
   sudo mkdir -p ${APPDATA_ROOT}/immich/{postgres,library}
