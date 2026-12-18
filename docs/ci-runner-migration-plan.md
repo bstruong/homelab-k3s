@@ -176,18 +176,20 @@ Because the job runs on `[self-hosted, watchtower]`, it will execute every night
 
 ---
 
-### Phase 4: Account-Level Rollout Across Repos
+### Phase 4: Rollout Across Repos
 
-Once `sapphire` is validated, register an **Account-Level Runner** under `https://github.com/settings/actions_runners`. 
-
-This enables all your personal repositories to use the runner:
+Live posture prefers **per-repo** Deployments (`RUNNER_SCOPE=repo`) with separate
+CI / review labels (see sapphire + `github-runner-htc-ci`), not a single
+account-level runner. Circles/carnelian stay `replicas: 0` stubs until cutover.
+`hyperbolic-time-chamber` is warm (`github-runner-htc-ci`; review stacked next).
 
 | Repository | Current Hosted Cost | Target Workflow | Migration Benefit |
 | :--- | :---: | :--- | :--- |
 | **`sapphire`** | $49.23 | `mutation-nightly.yml`, `ci.yml` | Eliminates 91% of account usage |
+| **`hyperbolic-time-chamber`** | — | CI / review on Watchtower | Per-repo warm runners (`htc-ci` / `htc-review`) |
 | **`odysseus`** | $2.73 | `docker-publish.yml`, `ci.yml` | Multi-core container builds with local layer caching |
 | **`omega`** | $0.86 | `ci.yml` | Rails 8 + Minitest runs in seconds |
-| **`carnelian`** | $0.62 | `ci.yml` | Rails 8 test suite |
+| **`carnelian`** | $0.62 | `ci.yml` | Rails 8 test suite (stub until Phase 3 cutover) |
 | **`homelab-k3s`** | $0.67 | `ci.yaml` | Instant cluster validation & yamllint |
 
 ---
