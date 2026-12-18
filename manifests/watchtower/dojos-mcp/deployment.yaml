@@ -1,0 +1,110 @@
+---
+# Image: registry.watchtower.local/dojos-mcp:<git-sha>. Pin after registry push.
+# Pull auth: registry-secret dockerconfig in namespace dojo (imagePullSecrets).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dojos-mcp
+  namespace: dojo
+  labels:
+    app.kubernetes.io/name: dojos-mcp
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dojos-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dojos-mcp
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: watchtower
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # hostPath DirectoryOrCreate is root:root; SQLite needs uid 1000 write.
+        - name: fix-permissions
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - |
+              mkdir -p /data
+              chown -R 1000:1000 /data
+              chmod 700 /data
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "FOWNER", "DAC_OVERRIDE"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+      containers:
+        - name: dojos-mcp
+          image: registry.watchtower.local/dojos-mcp:<git-sha>
+          env:
+            - name: DOJO_MCP_HOST
+              value: "0.0.0.0"
+            - name: DOJO_MCP_PORT
+              value: "8080"
+            - name: DOJO_MCP_DB_PATH
+              value: /data/dojo.sqlite
+            - name: DOJO_MCP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: dojos-mcp-secret
+                  key: DOJO_MCP_TOKEN
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: dojos-mcp-data
