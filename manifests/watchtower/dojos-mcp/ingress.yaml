@@ -1,0 +1,22 @@
+---
+# Tailscale Operator Ingress: MagicDNS HTTPS for short name dojos-mcp.
+# No Funnel. Do not commit *.ts.net FQDNs (docs/SITE_LOCAL.md).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dojos-mcp
+  namespace: dojo
+  labels:
+    app.kubernetes.io/name: dojos-mcp
+  annotations:
+    tailscale.com/tags: "tag:k8s,tag:mcp"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - dojos-mcp
+  defaultBackend:
+    service:
+      name: dojos-mcp
+      port:
+        number: 80

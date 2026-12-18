@@ -1,0 +1,18 @@
+---
+# ClusterIP only. Tailscale MagicDNS HTTPS is owned by the Ingress
+# (ingressClassName: tailscale) — do not add tailscale.com/expose here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dojos-mcp
+  namespace: dojo
+  labels:
+    app.kubernetes.io/name: dojos-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: dojos-mcp
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
