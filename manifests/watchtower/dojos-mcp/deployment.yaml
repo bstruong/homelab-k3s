@@ -46,6 +46,8 @@ spec:
               chmod 700 /data
           securityContext:
             runAsUser: 0
+            # Pod-level runAsNonRoot: true would otherwise reject uid 0 here.
+            runAsNonRoot: false
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
@@ -62,7 +64,7 @@ spec:
               memory: 64Mi
       containers:
         - name: dojos-mcp
-          image: registry.watchtower.local/dojos-mcp:<git-sha>
+          image: registry.watchtower.local/dojos-mcp:28c424e
           env:
             - name: DOJO_MCP_HOST
               value: "0.0.0.0"
