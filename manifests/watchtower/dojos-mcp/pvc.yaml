@@ -1,0 +1,42 @@
+---
+# Nominal 5Gi; appdata StorageClass does not enforce quota.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: dojos-mcp-data
+  labels:
+    app.kubernetes.io/name: dojos-mcp
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes: ["ReadWriteOnce"]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: appdata
+  hostPath:
+    path: /mnt/appdata/dojos-mcp
+    type: DirectoryOrCreate
+  claimRef:
+    namespace: dojo
+    name: dojos-mcp-data
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: ["watchtower"]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dojos-mcp-data
+  namespace: dojo
+  labels:
+    app.kubernetes.io/name: dojos-mcp
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: appdata
+  volumeName: dojos-mcp-data
+  resources:
+    requests:
+      storage: 5Gi
