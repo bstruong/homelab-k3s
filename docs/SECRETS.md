@@ -73,6 +73,7 @@ protection is that no workflow here ever writes a plaintext credential to disk.
 | Paperless-ngx | `docs` | `paperless-ngx` | `secret-key`, `admin-user`, `admin-password` | no |
 | Registry | `infra` | `registry-htpasswd` | `htpasswd` | no |
 | GitHub runner | `github-runners` | `github-runner-token` | `access-token` (durable PAT; use `seal-generic`) | no |
+| Dojos MCP | `dojo` | `dojos-mcp-secret` | `DOJO_MCP_TOKEN` (use `seal-generic`; see app README) | no |
 | Caster | `caster` | `caster` | `postgres-password`, `secret-key-base` | yes |
 | Interview Tutor | `interview-tutor` | `interview-tutor` | `postgres-password`, `secret-key-base`, `sentry-dsn` (optional GlitchTip DSN) | yes (DSN optional) |
 | Immich | `immich` | `immich` | `postgres-password` | yes |
