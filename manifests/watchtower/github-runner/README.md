@@ -1,9 +1,12 @@
 # GitHub Actions runner (Watchtower / Option 1)
 
 k3s `Deployment` of [`myoung34/github-runner:ubuntu-noble`](https://github.com/myoung34/docker-github-actions-runner)
-in namespace **`github-runners`** (PSA privileged for hostPath; no DinD). `bstruong/sapphire` canary
-`github-runner-sapphire-ci`, labels `self-hosted,watchtower,watchtower-ci,x64,zen5`.
+in namespace **`github-runners`** (PSA privileged for hostPath; no DinD). Active:
+`bstruong/sapphire` (`github-runner-sapphire-ci` / `-review`) and
+`bstruong/hyperbolic-time-chamber` (`github-runner-htc-ci`; review follows).
+Labels `self-hosted,watchtower,watchtower-ci|watchtower-review,x64,zen5`.
 **No privileged DinD** / no docker.sock. `infra` PSA → baseline.
+Plan: [`docs/ci-runner-migration-plan.md`](../../../docs/ci-runner-migration-plan.md).
 
 No `ServiceAccount` / RBAC: outbound HTTPS to GitHub only; `automountServiceAccountToken: false`.
 
@@ -32,8 +35,9 @@ A short-lived **registration token** (~1h) cannot survive that loop. Use a durab
 ### Preferred: FG PAT → `access-token` (GitOps now)
 
 1. GitHub UI → Fine-grained token named `runner-watchtower-reg-<YYYYMMDD>`.
-2. Repos: live private CI only (`bstruong/sapphire`, `circles`, `carnelian`, plus any
-   other warm private runners). **Exclude** `*-private-archive`.
+2. Repos: live private CI only (`bstruong/sapphire`, `hyperbolic-time-chamber`,
+   `circles`, `carnelian`, plus any other warm private runners). **Exclude**
+   `*-private-archive`.
 3. Perms: **Administration** Read/Write + **Metadata** Read (optional Contents/Actions Read).
    Expiry ≤ 90 days. No delete-repo / billing / Secrets write.
 4. Seal from a machine the owner controls (Watchtower kube context or `SEALED_SECRETS_CERT`):
@@ -78,7 +82,8 @@ SealedSecret) and re-apply.
 
 ```bash
 # Host dirs (deploy.sh usually prints these if missing)
-ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache /mnt/appdata/ci-runner-work/sapphire-ci'
+ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache \
+  /mnt/appdata/ci-runner-work/{sapphire-ci,sapphire-review,htc-ci}'
 
 # Dry-run first
 ./deploy.sh --dry-run github-runner
