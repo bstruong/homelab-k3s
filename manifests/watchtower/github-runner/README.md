@@ -3,8 +3,9 @@
 k3s `Deployment` of [`myoung34/github-runner:ubuntu-noble`](https://github.com/myoung34/docker-github-actions-runner)
 in namespace **`github-runners`** (PSA privileged for hostPath; no DinD). Active:
 `bstruong/sapphire` (`github-runner-sapphire-ci` / `-review`) and
-`bstruong/hyperbolic-time-chamber` (`github-runner-htc-ci`; review follows).
-Labels `self-hosted,watchtower,watchtower-ci|watchtower-review,x64,zen5`.
+`bstruong/hyperbolic-time-chamber` (`github-runner-htc-ci` /
+`github-runner-htc-review`). Labels
+`self-hosted,watchtower,watchtower-ci|watchtower-review,x64,zen5`.
 **No privileged DinD** / no docker.sock. `infra` PSA → baseline.
 Plan: [`docs/ci-runner-migration-plan.md`](../../../docs/ci-runner-migration-plan.md).
 
@@ -83,7 +84,7 @@ SealedSecret) and re-apply.
 ```bash
 # Host dirs (deploy.sh usually prints these if missing)
 ssh <node-hostname> 'sudo mkdir -p /mnt/appdata/ci-cache \
-  /mnt/appdata/ci-runner-work/{sapphire-ci,sapphire-review,htc-ci}'
+  /mnt/appdata/ci-runner-work/{sapphire-ci,sapphire-review,htc-ci,htc-review}'
 
 # Dry-run first
 ./deploy.sh --dry-run github-runner

@@ -181,7 +181,8 @@ Because the job runs on `[self-hosted, watchtower]`, it will execute every night
 Live posture prefers **per-repo** Deployments (`RUNNER_SCOPE=repo`) with separate
 CI / review labels (see sapphire + `github-runner-htc-ci`), not a single
 account-level runner. Circles/carnelian stay `replicas: 0` stubs until cutover.
-`hyperbolic-time-chamber` is warm (`github-runner-htc-ci`; review stacked next).
+`hyperbolic-time-chamber` is warm (`github-runner-htc-ci` +
+`github-runner-htc-review`).
 
 | Repository | Current Hosted Cost | Target Workflow | Migration Benefit |
 | :--- | :---: | :--- | :--- |
