@@ -29,7 +29,7 @@ ONLY_APP=""
 # The app namespaces. Traefik also lives in kube-system, but it is k3s's own
 # bundled install rather than something this repo deploys, so it is never waited
 # on here. This repo now owns no kube-system workloads at all.
-NAMESPACES=(adguard identity monitoring docs home infra github-runners caster interview-tutor immich jarvis alpha friday odysseus)
+NAMESPACES=(adguard identity monitoring docs home infra github-runners caster interview-tutor immich jarvis alpha friday odysseus dojo)
 
 # app|namespace|secret|required keys (a trailing ? marks an optional key,
 # which must exist but may be empty)
@@ -53,6 +53,7 @@ SECRET_SPECS=(
   "github-runner|github-runners|github-runner-token|access-token?"
   "caster|caster|caster|postgres-password,secret-key-base"
   "interview-tutor|interview-tutor|interview-tutor|postgres-password,secret-key-base,sentry-dsn?"
+  "dojos-mcp|dojo|dojos-mcp-secret|DOJO_MCP_TOKEN?"
   "immich|immich|immich|postgres-password"
   "odysseus|odysseus|odysseus|admin-password"
   "nextcloud|docs|nextcloud|postgres-password,admin-user,admin-password"
@@ -71,6 +72,7 @@ consequence_for_app() {
     odysseus)      echo "odysseus pod stays in CreateContainerConfigError" ;;
     nextcloud)     echo "nextcloud and nextcloud-postgres pods stay in CreateContainerConfigError" ;;
     interview-tutor) echo "interview-tutor / postgres stay in CreateContainerConfigError until sealed; missing sentry-dsn only disables GlitchTip (SDK no-op)" ;;
+    dojos-mcp)     echo "dojos-mcp stays in CreateContainerConfigError until Brian seals DOJO_MCP_TOKEN (manifests/watchtower/dojos-mcp/README.md)" ;;
     *)             echo "the app may not start" ;;
   esac
 }
@@ -148,7 +150,7 @@ check_appdata() {
   info "If pre-seeding empty directories on ${NODE}:"
   cat <<EOF
 
-  sudo mkdir -p ${APPDATA_ROOT}/{adguard-home,vaultwarden,pocket-id,paperless-ngx,beszel,ntfy,uptime-kuma,registry,odysseus,odysseus-chroma,alpha,friday,ci-cache,ci-postgres}
+  sudo mkdir -p ${APPDATA_ROOT}/{adguard-home,vaultwarden,pocket-id,paperless-ngx,beszel,ntfy,uptime-kuma,registry,odysseus,odysseus-chroma,alpha,friday,ci-cache,ci-postgres,dojos-mcp}
   sudo mkdir -p ${APPDATA_ROOT}/ci-runner-work/{sapphire-ci,sapphire-review,htc-ci,htc-review}
   sudo mkdir -p ${APPDATA_ROOT}/caster/postgres
   sudo mkdir -p ${APPDATA_ROOT}/interview-tutor/{postgres,models}
@@ -318,7 +320,7 @@ app_primary_namespace() {
     caster)        echo caster ;;
     interview-tutor) echo interview-tutor ;;
     cert-manager)  echo cert-manager ;;
-    dojos)         echo dojo ;;
+    dojos|dojos-mcp) echo dojo ;;
     friday)        echo friday ;;
     github-runner) echo github-runners ;;
     homer)         echo home ;;

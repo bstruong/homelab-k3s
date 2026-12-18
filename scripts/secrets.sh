@@ -38,7 +38,7 @@ if [[ -n "${SEALED_SECRETS_CERT}" && -f "${SEALED_SECRETS_CERT}" ]]; then
   CERT_FLAG=(--cert "${SEALED_SECRETS_CERT}")
 fi
 
-ALL_APPS="traefik vaultwarden beszel paperless-ngx registry caster interview-tutor immich odysseus nextcloud github-runner"
+ALL_APPS="traefik vaultwarden beszel paperless-ngx registry caster interview-tutor dojos-mcp immich odysseus nextcloud github-runner"
 
 MODE=""
 SHOW=false
@@ -132,6 +132,7 @@ app_namespace() {
     github-runner)     echo github-runners ;;
     caster)            echo caster ;;
     interview-tutor)   echo interview-tutor ;;
+    dojos-mcp)         echo dojo ;;
     immich)            echo immich ;;
     odysseus)          echo odysseus ;;
     nextcloud)         echo docs ;;
@@ -146,6 +147,7 @@ app_secret_name() {
     beszel)  echo beszel-agent ;;
     registry) echo registry-htpasswd ;;
     github-runner) echo github-runner-token ;;
+    dojos-mcp) echo dojos-mcp-secret ;;
     *)       echo "$1" ;;
   esac
 }
@@ -416,6 +418,18 @@ app_literals() {
         printf 'summary:GitHub runner access-token sealed (value not shown)\n'
       fi
       ;;
+
+    dojos-mcp)
+      # Owner-supplied MCP bearer. Prefer seal-generic (no prompt history).
+      local token
+      token="$(prompt 'Dojos MCP bearer token (DOJO_MCP_TOKEN).
+  Do not invent a value — paste from the password manager, or leave blank and
+  use: ./scripts/secrets.sh seal-generic dojos-mcp-secret dojo DOJO_MCP_TOKEN=...')"
+      if [[ -n "${token}" ]]; then
+        printf 'literal:DOJO_MCP_TOKEN=%s\n' "${token}"
+        printf 'summary:dojos-mcp DOJO_MCP_TOKEN sealed (value not shown)\n'
+      fi
+      ;;
   esac
 }
 
@@ -562,6 +576,8 @@ paperless-ngx   docs         paperless-ngx            secret-key, admin-user,
 registry        infra        registry-htpasswd        htpasswd
 github-runner   github-runners github-runner-token    access-token (durable PAT;
                                                       use seal-generic)
+dojos-mcp       dojo         dojos-mcp-secret         DOJO_MCP_TOKEN
+                                                      (use seal-generic)
 caster          caster       caster                   postgres-password,
                                                       secret-key-base
 immich          immich       immich                   postgres-password
