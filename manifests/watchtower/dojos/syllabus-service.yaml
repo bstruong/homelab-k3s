@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dojo-syllabus
+  namespace: dojo
+  labels:
+    app.kubernetes.io/name: dojo-syllabus
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: dojo-syllabus
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
