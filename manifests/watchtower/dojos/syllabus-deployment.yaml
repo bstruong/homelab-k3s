@@ -1,0 +1,74 @@
+---
+# Dojo Syllabus web app (dojos/app from hyperbolic-time-chamber, static Vite build
+# + mirrored legacy HTML dojos), served by non-root nginx on :8080.
+# Image: registry.watchtower.local/dojo-syllabus:<git-sha>. Pin after registry push.
+# Pull auth: registry-secret dockerconfig in namespace dojo (imagePullSecrets).
+# nginx also proxies /api/state to the host-side htc-dojo SQLite server via Service htc-dojo.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dojo-syllabus
+  namespace: dojo
+  labels:
+    app.kubernetes.io/name: dojo-syllabus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dojo-syllabus
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dojo-syllabus
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: watchtower
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: registry.watchtower.local/dojo-syllabus:9416976
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /var/cache/nginx
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}

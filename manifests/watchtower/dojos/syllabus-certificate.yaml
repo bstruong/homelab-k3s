@@ -1,0 +1,18 @@
+---
+# Covers dojo.watchtower.{home.arpa,local}. Already issued in-cluster (2026-12-09)
+# for the host-side htc-dojo; recorded here so GitOps owns it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: htc-dojo-tls
+  namespace: dojo
+spec:
+  secretName: htc-dojo-tls
+  duration: 2160h
+  renewBefore: 360h
+  dnsNames:
+    - dojo.watchtower.home.arpa
+    - dojo.watchtower.local
+  issuerRef:
+    kind: ClusterIssuer
+    name: watchtower-ca-issuer

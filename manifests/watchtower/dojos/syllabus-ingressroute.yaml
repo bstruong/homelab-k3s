@@ -1,0 +1,29 @@
+---
+# dojo.watchtower.{home.arpa,local} -> Dojo Syllabus container.
+# Previously routed to the host-side htc-dojo Service (:8889), which stays in
+# place: python-dojo.* still aliases it, and it still serves /api/state.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: htc-dojo-http
+  namespace: dojo
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`dojo.watchtower.home.arpa`) || Host(`dojo.watchtower.local`)
+      services: [{name: dojo-syllabus, port: 80}]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: htc-dojo-https
+  namespace: dojo
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`dojo.watchtower.home.arpa`) || Host(`dojo.watchtower.local`)
+      services: [{name: dojo-syllabus, port: 80}]
+  tls:
+    secretName: htc-dojo-tls
