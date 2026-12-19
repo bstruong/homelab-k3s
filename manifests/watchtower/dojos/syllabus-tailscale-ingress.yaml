@@ -1,0 +1,23 @@
+---
+# Tailscale Operator Ingress: MagicDNS HTTPS for short name dojo (Dojo Syllabus web app).
+# No Funnel. Do not commit *.ts.net FQDNs (docs/SITE_LOCAL.md).
+# tag:k8s matches PROXY_TAGS, as used by the ntfy web service (not tag:mcp, which is for MCP servers).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dojo-syllabus
+  namespace: dojo
+  labels:
+    app.kubernetes.io/name: dojo-syllabus
+  annotations:
+    tailscale.com/tags: "tag:k8s"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - dojo
+  defaultBackend:
+    service:
+      name: dojo-syllabus
+      port:
+        number: 80

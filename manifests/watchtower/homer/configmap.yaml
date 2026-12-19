@@ -170,6 +170,11 @@ data:
       - name: "Practice & Katas"
         icon: "fas fa-dumbbell"
         items:
+          - name: "Dojo Syllabus"
+            subtitle: "Start here: daily practice and all dojo tracks"
+            icon: "fas fa-scroll"
+            url: "https://dojo.watchtower.home.arpa"
+            target: "_blank"
           - name: "Ruby Dojo"
             subtitle: "Ruby, Rails, and RSpec Katas"
             icon: "fas fa-gem"
