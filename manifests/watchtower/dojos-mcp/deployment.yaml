@@ -64,7 +64,7 @@ spec:
               memory: 64Mi
       containers:
         - name: dojos-mcp
-          image: registry.watchtower.local/dojos-mcp:28c424e
+          image: registry.watchtower.local/dojos-mcp:5798ef6
           env:
             - name: DOJO_MCP_HOST
               value: "0.0.0.0"
